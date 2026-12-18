@@ -1,11 +1,12 @@
 import { A4, PdfDoc, jpegSize, textWidth, wrap, type Page, type RGB } from './pdf.ts'
 import { CULTURES } from './profiles.ts'
-import { computeStatus, formatDuration, lastValue } from './status.ts'
-import { estimateEnd, formatEstimate } from './estimate.ts'
+import { computeStatus } from './status.ts'
+import { describeEvent, dayOf, EVENT_LABEL, paramRows, summaryRows } from './lotFacts.ts'
 import { dayAxisMax, domain, measureSeries, niceTicks } from './chart.ts'
 import { fmtNum } from './format.ts'
-import { ph1 } from './phguide.ts'
-import type { EventType, Lot, LotEvent } from './types.ts'
+import type { Lot, LotEvent } from './types.ts'
+
+export { describeEvent, EVENT_LABEL }
 
 /**
  * Fiche d'un lot en PDF (A4, une ou plusieurs pages) : en-tête, paramètres, résumé, courbe pH et
@@ -31,26 +32,10 @@ const DANGER: RGB = [0.76, 0.29, 0.25]
 const OK_ZONE: RGB = [0.9, 0.95, 0.88]
 const PRINT_COLOR: Record<Lot['culture'], RGB> = { kombucha: [0.69, 0.45, 0.1], kefir: [0.31, 0.45, 0.65], yogurt: [0.25, 0.54, 0.42] }
 
-export const EVENT_LABEL: Record<EventType, string> = {
-  demarrage: 'Démarrage', mesure: 'Mesure', note: 'Note', photo: 'Photo', etape: 'Étape',
-  nourrissage: 'Nourrissage', recolte: 'Récolte', echec: 'Échec',
-}
-
 export const MAX_PHOTOS = 6
 const MARGIN = 42
 const W = A4.width - 2 * MARGIN
 const BOTTOM = A4.height - 54
-
-export function describeEvent(e: LotEvent): string {
-  if (e.type !== 'mesure') return e.text ?? (e.type === 'photo' ? 'Photo ajoutée' : '')
-  return [
-    e.ph != null ? `pH ${fmtNum(e.ph)}` : null,
-    e.tempC != null ? `${fmtNum(e.tempC)} °C` : null,
-    e.scobyG != null ? `SCOBY ${fmtNum(e.scobyG)} g` : null,
-    e.pellicle ? `pellicule : ${e.pellicle}` : null,
-    e.text ?? null,
-  ].filter(Boolean).join(' · ')
-}
 
 /** Mise en page en flux : passe à la page suivante quand la place manque. */
 class Flow {
@@ -93,34 +78,11 @@ export function lotPdf(input: ReportInput): Uint8Array {
 
   // Résumé
   f.heading('Résumé')
-  const ph = lastValue(events, 'ph')
-  const temp = lastValue(events, 'tempC')
-  const est = st.key === 'over' ? null : estimateEnd(lot, events, now, q10)
-  const summary: [string, string][] = [
-    ['Dernier pH', ph != null ? fmtNum(ph) : '—'],
-    ['Dernière température', `${fmtNum(temp ?? lot.tempC)} °C${temp == null ? ' (prévue)' : ''}`],
-    [lot.endedAt ? 'Durée totale' : 'Durée écoulée', formatDuration(((lot.endedAt ?? now) - lot.startedAt) / 3_600_000)],
-  ]
-  if (est) summary.push(['Fin estimée (indicatif)', formatEstimate(est, now)])
-  if (lot.failReason) summary.push(['Lot raté', lot.failReason + (lot.failNote ? ` : ${lot.failNote}` : '')])
-  if (st.flags.includes('ph-high')) summary.push(['Alerte', `pH au-dessus de ${fmtNum(lot.profile.phMaxReady!)} après la durée minimale`])
-  if (st.key === 'over') summary.push(['Alerte', `pH sous ${fmtNum(lot.profile.phTooAcid!)} : trop fermenté`])
-  keyValues(f, summary)
+  keyValues(f, summaryRows(lot, events, now, q10))
 
   // Paramètres
   f.heading('Paramètres')
-  const p = lot.params
-  const params: [string, string][] = [['Température prévue', `${fmtNum(lot.tempC)} °C`]]
-  if (p.volumeL != null) params.push(['Volume', `${fmtNum(p.volumeL)} L`])
-  if (p.teaG != null) params.push(['Thé', `${fmtNum(p.teaG)} g`])
-  if (p.sugarG != null) params.push(['Sucre', `${fmtNum(p.sugarG)} g`])
-  if (p.scobyG != null) params.push(['SCOBY au départ', `${fmtNum(p.scobyG)} g`])
-  if (p.grainsG != null) params.push(['Grains', `${fmtNum(p.grainsG)} g`])
-  if (p.milkMl != null) params.push(['Lait', `${fmtNum(p.milkMl)} mL`])
-  params.push(['Durée cible', lot.continuous ? 'en continu' : `${formatDuration(lot.profile.minHours)} à ${formatDuration(lot.profile.maxHours)}`])
-  if (lot.profile.phMaxReady != null) params.push(['Seuil de pH (prêt)', ph1(lot.profile.phMaxReady)])
-  if (lot.profile.phTooAcid != null) params.push(['Seuil de pH (trop acide)', ph1(lot.profile.phTooAcid)])
-  keyValues(f, params)
+  keyValues(f, paramRows(lot))
 
   // Courbe
   const phs = measureSeries(events, lot.startedAt, 'ph')
@@ -149,7 +111,7 @@ export function lotPdf(input: ReportInput): Uint8Array {
     }
     row(head, true, MUTED)
     for (const m of measures) {
-      row([fmt(m.at), fmtNum(Math.round(((m.at - lot.startedAt) / 86_400_000) * 10) / 10), m.ph != null ? fmtNum(m.ph) : '', m.tempC != null ? fmtNum(m.tempC) : '', m.scobyG != null ? `${fmtNum(m.scobyG)} g` : '', [m.pellicle, m.text].filter(Boolean).join(' · ')])
+      row([fmt(m.at), dayOf(lot, m.at), m.ph != null ? fmtNum(m.ph) : '', m.tempC != null ? fmtNum(m.tempC) : '', m.scobyG != null ? `${fmtNum(m.scobyG)} g` : '', [m.pellicle, m.text].filter(Boolean).join(' · ')])
     }
   }
 
