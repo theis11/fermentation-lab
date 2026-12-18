@@ -6,12 +6,13 @@ import {
 } from '../science.ts'
 import { Back, Disclaimer, Empty, ExtLink } from '../ui.tsx'
 import { PhGuide } from './PhGuide.tsx'
+import { Calculators } from './Calculators.tsx'
 
 const THEME_COLOR: Record<Theme, string> = {
   fermentes: 'var(--muted)', kombucha: 'var(--kombucha)', kefir: 'var(--kefir)', yaourt: 'var(--yogurt)',
 }
 
-const SECTIONS = { refs: 'Références', ph: 'Guide pH' } as const
+const SECTIONS = { refs: 'Références', ph: 'Guide pH', calc: 'Calculs' } as const
 type Section = keyof typeof SECTIONS
 
 export function Science({ now }: { now: number }) {
@@ -30,6 +31,7 @@ export function Science({ now }: { now: number }) {
       <Disclaimer />
       {section === 'refs' && <References onOpen={id => { setOpen(id); window.scrollTo(0, 0) }} />}
       {section === 'ph' && <PhGuide />}
+      {section === 'calc' && <Calculators />}
     </>
   )
 }
