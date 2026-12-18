@@ -1,6 +1,6 @@
 # Modèle de données
 
-Stockage IndexedDB, base `fermentation-lab`, versionnée (migrations dans `src/migrations.ts` ; v1 : lots et journal ; v2 : réglages, `params` et `archived` des lots ; v3 : hôtel de cultures `cultures` et `cultureEvents`). Journal d'événements en ajout seul : l'état d'un lot est dérivé des événements et de l'heure.
+Stockage IndexedDB, base `fermentation-lab`, versionnée (migrations dans `src/migrations.ts` ; v1 : lots et journal ; v2 : réglages, `params` et `archived` des lots ; v3 : hôtel de cultures `cultures` et `cultureEvents` ; v4 : photos `photos` (image réduite, Blob JPEG ≤ 1600 px) et `thumbs` (miniature ≤ 320 px, index `lotAt` = [lotId, at]), jamais en base64). Journal d'événements en ajout seul : l'état d'un lot est dérivé des événements et de l'heure.
 
 ## Entités
 - **Culture** : id, type (scoby, grains-kefir, starter-yaourt), nom, origine, créée le, notes. Implémentée en phase 2 (`CultureStock`) avec l'intervalle de nourrissage et l'indicateur « retirée » ; son historique (création, nourrissage, pesée, note, retrait) est dans `cultureEvents`. Rappel de nourrissage : identifiant déterministe `culture:<id>:feed`.
