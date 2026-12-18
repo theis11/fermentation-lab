@@ -51,6 +51,9 @@ export interface Lot {
   /** Lot raté : raison (liste FAIL_REASONS) et note libre. */
   failReason?: string
   failNote?: string
+  /** Lot démarré depuis une recette : recette et version exacte utilisée. */
+  recipeId?: string
+  recipeVersionId?: string
 }
 
 export type EventType = 'demarrage' | 'mesure' | 'note' | 'photo' | 'etape' | 'nourrissage' | 'recolte' | 'echec'
@@ -111,3 +114,36 @@ export interface CultureEvent {
 /** Photo d'un lot. L'image (réduite) et sa miniature sont dans deux magasins distincts. */
 export interface PhotoMeta { id: string; lotId: string; at: number; width: number; height: number }
 export interface Photo extends PhotoMeta { blob: Blob }
+
+/** Recette : nom et culture. Son contenu est dans ses versions, jamais modifiées après création. */
+export interface Recipe {
+  id: string
+  culture: Culture
+  name: string
+  createdAt: number
+  /** Recette retirée : masquée du démarrage, conservée avec ses versions et ses lots. */
+  archived?: boolean
+}
+
+/** Version d'une recette : instantané figé des paramètres. Une modification crée la version suivante. */
+export interface RecipeVersion {
+  id: string
+  recipeId: string
+  /** Numéro de version, à partir de 1. */
+  n: number
+  createdAt: number
+  tempC: number
+  /** Quantités (sans la note de pellicule, propre à un lot). */
+  params: Omit<LotParams, 'pellicleNote'>
+  /** Durée cible de la première étape (heures). */
+  minHours: number
+  maxHours: number
+  /** Kéfir : fermentation continue. */
+  continuous?: boolean
+  /** Déroulé libre (étapes, astuces). */
+  steps?: string
+  /** Ce qui change par rapport à la version précédente. */
+  change?: string
+  /** Lot dont cette version a été tirée, le cas échéant. */
+  fromLotId?: string
+}

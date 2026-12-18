@@ -1,4 +1,4 @@
-import type { Culture, CultureEvent, CultureEventType, CultureStock, EventType, Lot, LotEvent, Settings, StockType } from './types.ts'
+import type { Culture, CultureEvent, CultureEventType, CultureStock, EventType, Lot, LotEvent, Recipe, RecipeVersion, Settings, StockType } from './types.ts'
 import { normalizeSettings } from './settings.ts'
 
 /**
@@ -18,6 +18,9 @@ export interface Backup {
   /** Hôtel de cultures (facultatif dans le format 1 : absent des sauvegardes antérieures à l'hôtel). */
   cultures: CultureStock[]
   cultureEvents: CultureEvent[]
+  /** Recettes et versions (facultatives dans le format 1 : absentes des sauvegardes antérieures aux recettes). */
+  recipes: Recipe[]
+  recipeVersions: RecipeVersion[]
   settings: Settings
 }
 
@@ -26,11 +29,13 @@ export interface BackupData {
   events: LotEvent[]
   cultures: CultureStock[]
   cultureEvents: CultureEvent[]
+  recipes: Recipe[]
+  recipeVersions: RecipeVersion[]
   settings: Settings
 }
 
 export function buildBackup(data: BackupData, now: number): Backup {
-  return { format: FORMAT, version: FORMAT_VERSION, exportedAt: new Date(now).toISOString(), lots: data.lots, events: data.events, cultures: data.cultures, cultureEvents: data.cultureEvents, settings: data.settings }
+  return { format: FORMAT, version: FORMAT_VERSION, exportedAt: new Date(now).toISOString(), lots: data.lots, events: data.events, cultures: data.cultures, cultureEvents: data.cultureEvents, recipes: data.recipes ?? [], recipeVersions: data.recipeVersions ?? [], settings: data.settings }
 }
 
 export const backupFileName = (now: number, ext: 'json' | 'csv') => `fermentation-lab-${new Date(now).toISOString().slice(0, 10)}.${ext}`
@@ -64,7 +69,7 @@ function checkLot(l: unknown, i: number): string | null {
   const p = l.profile
   if (!isObj(p) || !isNum(p.minHours) || !isNum(p.maxHours) || !optNumOrNull(p.phMaxReady) || !optNumOrNull(p.phTooAcid) || !optNum(p.refTempC)) return `${where}${name} : profil (durées, seuils) invalide.`
   if (typeof l.archived !== 'boolean') return `${where}${name} : indicateur d’archivage manquant.`
-  if (!optNum(l.endedAt) || !optNum(l.f1EndedAt) || !optStr(l.failReason) || !optStr(l.failNote) || !optStr(l.cultureId) || !(l.continuous === undefined || typeof l.continuous === 'boolean')) return `${where}${name} : champ facultatif invalide.`
+  if (!optNum(l.endedAt) || !optNum(l.f1EndedAt) || !optStr(l.failReason) || !optStr(l.failNote) || !optStr(l.cultureId) || !optStr(l.recipeId) || !optStr(l.recipeVersionId) || !(l.continuous === undefined || typeof l.continuous === 'boolean')) return `${where}${name} : champ facultatif invalide.`
   return null
 }
 
@@ -100,6 +105,26 @@ function checkStockEvent(e: unknown, i: number, ids: Set<string>): string | null
   return null
 }
 
+function checkRecipe(r: unknown, i: number): string | null {
+  const where = `Recette n° ${i + 1}`
+  if (!isObj(r) || !isStr(r.id)) return `${where} : identifiant manquant.`
+  if (!CULTURES.includes(r.culture as Culture)) return `${where} : culture inconnue « ${String(r.culture)} ».`
+  if (!isStr(r.name) || !isNum(r.createdAt)) return `${where} : nom ou date invalide.`
+  if (!(r.archived === undefined || typeof r.archived === 'boolean')) return `${where} : champ facultatif invalide.`
+  return null
+}
+
+function checkRecipeVersion(v: unknown, i: number, ids: Set<string>): string | null {
+  const where = `Version de recette n° ${i + 1}`
+  if (!isObj(v) || !isStr(v.id)) return `${where} : identifiant manquant.`
+  if (!isStr(v.recipeId) || !ids.has(v.recipeId)) return `${where} : recette associée introuvable dans le fichier.`
+  if (!isNum(v.n) || !Number.isInteger(v.n) || v.n < 1 || !isNum(v.createdAt)) return `${where} : numéro ou date invalide.`
+  if (!isNum(v.tempC) || !isNum(v.minHours) || !isNum(v.maxHours) || v.maxHours < v.minHours) return `${where} : température ou durées invalides.`
+  if (!isObj(v.params) || Object.values(v.params).some(x => !isNum(x))) return `${where} : quantités invalides.`
+  if (!optStr(v.steps) || !optStr(v.change) || !optStr(v.fromLotId) || !(v.continuous === undefined || typeof v.continuous === 'boolean')) return `${where} : champ facultatif invalide.`
+  return null
+}
+
 function dupes(ids: string[]): string | undefined {
   const seen = new Set<string>()
   for (const id of ids) { if (seen.has(id)) return id; seen.add(id) }
@@ -131,7 +156,18 @@ export function parseBackup(text: string): BackupData {
   for (let i = 0; i < rawCultureEvents.length; i++) { const err = checkStockEvent(rawCultureEvents[i], i, cids); if (err) throw new ImportError(err) }
   const cultureEvents = rawCultureEvents as CultureEvent[]
   const dce = dupes(cultureEvents.map(e => e.id)); if (dce) throw new ImportError(`Événement de culture en double dans le fichier (${dce}).`)
-  return { lots, events, cultures, cultureEvents, settings: normalizeSettings(raw.settings) }
+  const rawRecipes = raw.recipes ?? []
+  const rawVersions = raw.recipeVersions ?? []
+  if (!Array.isArray(rawRecipes) || !Array.isArray(rawVersions)) throw new ImportError('Sauvegarde abîmée : liste des recettes illisible.')
+  for (let i = 0; i < rawRecipes.length; i++) { const err = checkRecipe(rawRecipes[i], i); if (err) throw new ImportError(err) }
+  const recipes = rawRecipes as Recipe[]
+  const dr = dupes(recipes.map(r => r.id)); if (dr) throw new ImportError(`Recette en double dans le fichier (${dr}).`)
+  const rids = new Set(recipes.map(r => r.id))
+  for (let i = 0; i < rawVersions.length; i++) { const err = checkRecipeVersion(rawVersions[i], i, rids); if (err) throw new ImportError(err) }
+  const recipeVersions = rawVersions as RecipeVersion[]
+  const dv = dupes(recipeVersions.map(v => v.id)); if (dv) throw new ImportError(`Version de recette en double dans le fichier (${dv}).`)
+  const dn = dupes(recipeVersions.map(v => `${v.recipeId}#${v.n}`)); if (dn) throw new ImportError(`Deux versions portent le même numéro pour une recette (${dn.replace('#', ', version ')}).`)
+  return { lots, events, cultures, cultureEvents, recipes, recipeVersions, settings: normalizeSettings(raw.settings) }
 }
 
 export interface ImportPlan {
@@ -139,18 +175,22 @@ export interface ImportPlan {
   events: LotEvent[]
   cultures: CultureStock[]
   cultureEvents: CultureEvent[]
+  recipes: Recipe[]
+  recipeVersions: RecipeVersion[]
   skippedLots: number
   skippedEvents: number
 }
 
 /** Fusion sûre : on n'ajoute que ce qui manque, rien d'existant n'est écrasé ni supprimé. */
-export function planImport(incoming: BackupData, existing: { lotIds: Iterable<string>; eventIds: Iterable<string>; cultureIds?: Iterable<string>; cultureEventIds?: Iterable<string> }): ImportPlan {
+export function planImport(incoming: BackupData, existing: { lotIds: Iterable<string>; eventIds: Iterable<string>; cultureIds?: Iterable<string>; cultureEventIds?: Iterable<string>; recipeIds?: Iterable<string>; recipeVersionIds?: Iterable<string> }): ImportPlan {
   const has = (ids: Iterable<string> | undefined) => { const s = new Set(ids ?? []); return (x: { id: string }) => !s.has(x.id) }
   const lots = incoming.lots.filter(has(existing.lotIds))
   const events = incoming.events.filter(has(existing.eventIds))
   const cultures = incoming.cultures.filter(has(existing.cultureIds))
   const cultureEvents = incoming.cultureEvents.filter(has(existing.cultureEventIds))
-  return { lots, events, cultures, cultureEvents, skippedLots: incoming.lots.length - lots.length, skippedEvents: incoming.events.length - events.length }
+  const recipes = (incoming.recipes ?? []).filter(has(existing.recipeIds))
+  const recipeVersions = (incoming.recipeVersions ?? []).filter(has(existing.recipeVersionIds))
+  return { lots, events, cultures, cultureEvents, recipes, recipeVersions, skippedLots: incoming.lots.length - lots.length, skippedEvents: incoming.events.length - events.length }
 }
 
 const LABEL: Record<Culture, string> = { kombucha: 'Kombucha', kefir: 'Kéfir de lait', yogurt: 'Yaourt' }

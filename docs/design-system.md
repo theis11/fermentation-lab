@@ -49,6 +49,7 @@ Inter (ou police système en repli). Titre d'écran 30/Bold ; titre de carte 16/
 | 7 | Hôtel de cultures | à dessiner | SCOBY, grains de kéfir, rappel de nourrissage, historique |
 | 8 | Science | à dessiner | liste de références vérifiées, filtre par thème, fiche avec résumé, limites, lien |
 | 9 | Réglages | à dessiner | notifications (permission, heure calme, avance du rappel), seuils de pH, unités, thème, export et import JSON |
+| 10 | Recettes (phase 5) | à dessiner | depuis Lots (icône signet) : liste avec bouton « Démarrer » (un geste) ; fiche : version actuelle, démarrer, modifier (crée la version suivante), retirer, historique des versions (ce qui change, différences, bilan par version), lots de la recette ; éditeur ; en tête de Nouveau lot : « Depuis une recette » |
 
 ## États à prévoir pour chaque écran
 Vide (aucun lot), chargement, erreur, permission refusée, hors plage de mesure.

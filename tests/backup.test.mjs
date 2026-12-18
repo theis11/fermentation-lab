@@ -112,3 +112,44 @@ test('sauvegarde antérieure à l’hôtel (sans cultures) : acceptée', () => {
   const data = parseBackup(JSON.stringify(ok))
   assert.deepEqual([data.cultures, data.cultureEvents], [[], []])
 })
+
+const recipes = [{ id: 'r1', culture: 'kombucha', name: 'Classique', createdAt: 0 }]
+const recipeVersions = [
+  { id: 'rv1', recipeId: 'r1', n: 1, createdAt: 0, tempC: 24, params: { volumeL: 2, sugarG: 140 }, minHours: 168, maxHours: 240 },
+  { id: 'rv2', recipeId: 'r1', n: 2, createdAt: D, tempC: 25, params: { volumeL: 2, sugarG: 160 }, minHours: 168, maxHours: 240, change: 'Plus sucré', fromLotId: 'k' },
+]
+const withRecipes = () => {
+  const l = lots.map(x => (x.id === 'k' ? { ...x, recipeId: 'r1', recipeVersionId: 'rv1' } : x))
+  return JSON.stringify(buildBackup({ lots: l, events, cultures, cultureEvents, recipes, recipeVersions, settings }, 0))
+}
+
+test('recettes : export → import dans une installation vide, versions et lien du lot conservés', async () => {
+  const data = parseBackup(withRecipes())
+  assert.deepEqual(data.recipes, recipes)
+  assert.deepEqual(data.recipeVersions, recipeVersions)
+  const db = createDb(new IDBFactory(), 'vide-r')
+  const plan = planImport(data, { lotIds: [], eventIds: [] })
+  await db.importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents, plan.recipes, plan.recipeVersions)
+  assert.deepEqual(await db.listRecipes(), recipes)
+  assert.deepEqual((await db.listRecipeVersions()).sort((a, b) => a.n - b.n), recipeVersions)
+  assert.equal((await db.listLots()).find(l => l.id === 'k').recipeVersionId, 'rv1')
+  // Réimport : rien n'est ajouté ni écrasé.
+  const again = planImport(data, { lotIds: lots.map(l => l.id), eventIds: events.map(e => e.id), recipeIds: ['r1'], recipeVersionIds: ['rv1', 'rv2'] })
+  assert.deepEqual([again.recipes, again.recipeVersions], [[], []])
+  await db.close()
+})
+
+test('sauvegarde antérieure aux recettes : acceptée, listes vides', () => {
+  const data = parseBackup(json())
+  assert.deepEqual([data.recipes, data.recipeVersions], [[], []])
+})
+
+test('recettes : validation avec messages clairs', () => {
+  const bad = mut => { const o = JSON.parse(withRecipes()); mut(o); return () => parseBackup(JSON.stringify(o)) }
+  assert.throws(bad(o => { o.recipes[0].culture = 'kvas' }), /Recette n° 1 : culture inconnue « kvas »/)
+  assert.throws(bad(o => { o.recipeVersions[1].recipeId = 'zz' }), /Version de recette n° 2 : recette associée introuvable/)
+  assert.throws(bad(o => { o.recipeVersions[0].maxHours = 1 }), /température ou durées invalides/)
+  assert.throws(bad(o => { o.recipeVersions[0].params.sugarG = 'beaucoup' }), /quantités invalides/)
+  assert.throws(bad(o => { o.recipeVersions[1].n = 1 }), /même numéro pour une recette \(r1, version 1\)/)
+  assert.throws(bad(o => { o.lots[0].recipeVersionId = 3 }), /champ facultatif invalide/)
+})

@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { CalendarDays, Check, ChartLine, FlaskConical, OctagonX, X } from 'lucide-react'
+import { BookMarked, CalendarDays, Check, ChartLine, FlaskConical, OctagonX, X } from 'lucide-react'
 import { canCompare, MAX_COMPARE, toggleSelection } from '../compare.ts'
 import { CULTURES } from '../profiles.ts'
 import { filterLots, type CultureFilter } from '../lots.ts'
 import { Empty, LotCard } from '../ui.tsx'
 import type { Culture, Lot, LotEvent, Photo } from '../types.ts'
 
-export function Lots({ lots, events, now, open, onNew, onCompare, onFailed, onCalendar, covers }: { covers: Map<string, Photo>; lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void; onCompare: (ids: string[]) => void; onFailed: () => void; onCalendar: () => void }) {
+export function Lots({ lots, events, now, open, onNew, onCompare, onFailed, onCalendar, onRecipes, covers }: { onRecipes: () => void; covers: Map<string, Photo>; lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void; onCompare: (ids: string[]) => void; onFailed: () => void; onCalendar: () => void }) {
   const [filter, setFilter] = useState<CultureFilter>('all')
   const [selecting, setSelecting] = useState(false)
   const [sel, setSel] = useState<string[]>([])
@@ -22,7 +22,7 @@ export function Lots({ lots, events, now, open, onNew, onCompare, onFailed, onCa
   if (lots.length === 0) {
     return (
       <>
-        <div className="head"><h1>Lots</h1></div>
+        <div className="head"><h1>Lots</h1><div className="head-actions"><button className="icon-btn" aria-label="Recettes" onClick={onRecipes}><BookMarked size={20} /></button></div></div>
         <Empty icon={<FlaskConical size={40} />} action={<button onClick={onNew}>Démarrer un lot</button>}>Aucun lot pour l’instant.<br />Tous tes lots, en cours et archivés, seront listés ici.</Empty>
       </>
     )
@@ -35,6 +35,7 @@ export function Lots({ lots, events, now, open, onNew, onCompare, onFailed, onCa
           {selecting
             ? <button className="icon-btn" aria-label="Annuler la sélection" onClick={() => { setSelecting(false); setSel([]) }}><X size={20} /></button>
             : <>
+              <button className="icon-btn" aria-label="Recettes" onClick={onRecipes}><BookMarked size={20} /></button>
               <button className="icon-btn" aria-label="Calendrier d’historique" onClick={onCalendar}><CalendarDays size={20} /></button>
               <button className="icon-btn" aria-label="Archive des lots ratés" onClick={onFailed}><OctagonX size={20} /></button>
               <button className="icon-btn" aria-label="Comparer des lots" onClick={() => setSelecting(true)}><ChartLine size={20} /></button>

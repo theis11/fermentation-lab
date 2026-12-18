@@ -96,7 +96,7 @@ export class ShrinkError extends Error {}
  */
 export function shrinks(data: BackupData, best: { data: BackupData } | null): boolean {
   if (!best) return false
-  return data.lots.length < best.data.lots.length || data.events.length < best.data.events.length || data.cultures.length < best.data.cultures.length
+  return data.lots.length < best.data.lots.length || data.events.length < best.data.events.length || data.cultures.length < best.data.cultures.length || (data.recipeVersions?.length ?? 0) < (best.data.recipeVersions?.length ?? 0)
 }
 
 /** Sauvegarde si elle est due ; sinon ne fait rien (renvoie null). Suspendue si les données ont diminué. */
