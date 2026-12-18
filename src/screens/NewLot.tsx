@@ -1,0 +1,100 @@
+import { useState } from 'react'
+import { CULTURES } from '../profiles.ts'
+import { newLot, parseNumber } from '../lots.ts'
+import { fromLocalInput, toLocalInput } from '../format.ts'
+import { Back } from '../ui.tsx'
+import type { Culture, Lot, LotParams } from '../types.ts'
+
+type Fields = 'temp' | 'vol' | 'scoby' | 'tea' | 'sugar' | 'grains' | 'milk' | 'hours'
+const LABELS: Record<Fields, string> = { temp: 'Température prévue', vol: 'Volume', scoby: 'Poids du SCOBY', tea: 'Thé', sugar: 'Sucre', grains: 'Grains', milk: 'Lait', hours: 'Durée d’incubation' }
+
+export function NewLot({ count, onCreate, onCancel }: { count: number; onCreate: (l: Lot) => Promise<void>; onCancel: () => void }) {
+  const [culture, setCulture] = useState<Culture>('kombucha')
+  const [name, setName] = useState('')
+  const [start, setStart] = useState(() => toLocalInput(Date.now()))
+  const [f, setF] = useState<Record<Fields, string>>({ temp: '', vol: '', scoby: '', tea: '', sugar: '', grains: '', milk: '', hours: '' })
+  const [pellicle, setPellicle] = useState('')
+  const [errors, setErrors] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const c = CULTURES[culture]
+  const set = (k: Fields) => (e: { target: { value: string } }) => setF(v => ({ ...v, [k]: e.target.value }))
+
+  function num(k: Fields, errs: string[]): number | undefined {
+    const v = parseNumber(f[k])
+    if (v === undefined) return undefined
+    if (Number.isNaN(v) || v < 0) { errs.push(`${LABELS[k]} : nombre invalide.`); return undefined }
+    return v
+  }
+
+  async function submit() {
+    const errs: string[] = []
+    const now = Date.now()
+    const startedAt = fromLocalInput(start)
+    if (Number.isNaN(startedAt)) errs.push('Date de démarrage invalide.')
+    else if (startedAt > now + 60_000) errs.push('La date de démarrage ne peut pas être dans le futur.')
+    const tempC = num('temp', errs) ?? c.defaultTempC
+    const params: LotParams = {}
+    const vol = num('vol', errs); if (vol != null) params.volumeL = vol
+    if (culture === 'kombucha') {
+      const s = num('scoby', errs); if (s != null) params.scobyG = s
+      const t = num('tea', errs); if (t != null) params.teaG = t
+      const su = num('sugar', errs); if (su != null) params.sugarG = su
+      if (pellicle.trim()) params.pellicleNote = pellicle.trim()
+    }
+    if (culture === 'kefir') {
+      const g = num('grains', errs); if (g != null) params.grainsG = g
+      const m = num('milk', errs); if (m != null) params.milkMl = m
+    }
+    const hours = culture === 'yogurt' ? num('hours', errs) : undefined
+    if (hours != null && (hours < 1 || hours > 24)) errs.push('Durée d’incubation : entre 1 et 24 h.')
+    setErrors(errs)
+    if (errs.length) return
+    const lot = newLot({ id: crypto.randomUUID(), culture, name: name.trim() || `${c.label} #${count + 1}`, startedAt: Math.min(startedAt, now), tempC, params })
+    // Yaourt : la durée saisie remplace la durée minimale du profil copié (valeur par défaut modifiable).
+    if (hours != null) lot.profile = { ...lot.profile, minHours: hours, maxHours: Math.max(hours + 2, lot.profile.maxHours) }
+    setBusy(true)
+    try { await onCreate(lot) } finally { setBusy(false) }
+  }
+
+  return (
+    <>
+      <Back onClick={onCancel} />
+      <div className="head"><h1>Nouveau lot</h1></div>
+      <div className="pick" role="radiogroup" aria-label="Culture">
+        {(Object.keys(CULTURES) as Culture[]).map(k => (
+          <button key={k} role="radio" aria-checked={culture === k} className={culture === k ? 'on' : ''} style={{ ['--c' as string]: CULTURES[k].color }} onClick={() => setCulture(k)}>
+            {CULTURES[k].label}<small>{CULTURES[k].hint}</small>
+          </button>
+        ))}
+      </div>
+      <label className="field">Nom<input value={name} onChange={e => setName(e.target.value)} placeholder={`${c.label} #${count + 1}`} /></label>
+      <label className="field">Démarrage<input type="datetime-local" value={start} max={toLocalInput(Date.now())} onChange={e => setStart(e.target.value)} /></label>
+      <div className="two">
+        <label className="field">Température prévue (°C)<input inputMode="decimal" value={f.temp} onChange={set('temp')} placeholder={String(c.defaultTempC)} /></label>
+        <label className="field">Volume (L)<input inputMode="decimal" value={f.vol} onChange={set('vol')} placeholder="facultatif" /></label>
+      </div>
+      {culture === 'kombucha' && (
+        <>
+          <div className="two">
+            <label className="field">Poids du SCOBY (g)<input inputMode="decimal" value={f.scoby} onChange={set('scoby')} placeholder="facultatif" /></label>
+            <label className="field">Thé (g)<input inputMode="decimal" value={f.tea} onChange={set('tea')} placeholder="facultatif" /></label>
+          </div>
+          <label className="field">Sucre (g)<input inputMode="decimal" value={f.sugar} onChange={set('sugar')} placeholder="facultatif" /></label>
+          <label className="field">Note de pellicule<input value={pellicle} onChange={e => setPellicle(e.target.value)} placeholder="épaisseur, couleur, aspect…" /></label>
+        </>
+      )}
+      {culture === 'kefir' && (
+        <div className="two">
+          <label className="field">Grains (g)<input inputMode="decimal" value={f.grains} onChange={set('grains')} placeholder="facultatif" /></label>
+          <label className="field">Lait (mL)<input inputMode="decimal" value={f.milk} onChange={set('milk')} placeholder="facultatif" /></label>
+        </div>
+      )}
+      {culture === 'yogurt' && (
+        <label className="field">Durée d’incubation (h)<input inputMode="decimal" value={f.hours} onChange={set('hours')} placeholder="4" /></label>
+      )}
+      {errors.length > 0 && <ul className="errors" role="alert">{errors.map(e => <li key={e}>{e}</li>)}</ul>}
+      <p className="meta">Durées et seuils de pH : valeurs par défaut indicatives, copiées dans le lot. Ce n’est pas un avis médical.</p>
+      <div className="btns"><button onClick={submit} disabled={busy}>Démarrer le lot</button></div>
+    </>
+  )
+}

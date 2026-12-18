@@ -1,12 +1,12 @@
 # Modèle de données
 
-Stockage IndexedDB, base `fermentation-lab`, versionnée. Journal d'événements en ajout seul : l'état d'un lot est dérivé des événements et de l'heure.
+Stockage IndexedDB, base `fermentation-lab`, versionnée (migrations dans `src/migrations.ts` ; v1 : lots et journal ; v2 : réglages, `params` et `archived` des lots). Journal d'événements en ajout seul : l'état d'un lot est dérivé des événements et de l'heure.
 
 ## Entités
 - **Culture** : id, type (scoby, grains-kefir, starter-yaourt), nom, origine, créée le, notes.
 - **Lot** : id, culture (kombucha, kefir, yaourt), nom, démarré le, paramètres (volume, sucre, thé, poids du SCOBY, poids des grains, volume de lait, température prévue), profil copié au démarrage (durées cibles, seuils), cultureId, archivé.
 - **Événement** : id, lotId, date, type (demarrage, mesure, note, photo, etape, nourrissage, recolte, echec), données.
-- **Mesure** (données d'un événement) : pH, température, note de pellicule (kombucha).
+- **Mesure** (données d'un événement) : pH, température, note de pellicule et poids du SCOBY (kombucha).
 - **Rappel** : id déterministe `lotId:etape:decalage`, date, état (programmé, envoyé, reporté, fait).
 - **Réglages** : thème, seuil de pH par culture, avance des rappels, heures calmes.
 - **Référence scientifique** : id, titre, auteurs, année, revue, lien, thème, résumé, limites, vérifiée le.
@@ -21,7 +21,7 @@ Le statut est calculé par une fonction pure testée (`computeStatus(lot, events
 Jours cinétiques : somme par jour d'un facteur `Q10^((T - Tref) / 10)` avec Q10 d'environ 2,5 par défaut. Résultat affiché comme fourchette, étiqueté « indicatif ». Le facteur n'est pas constant selon la température : ne jamais présenter l'estimation comme exacte.
 
 ## Seuils de pH par défaut
-Kombucha : alerte sous 4,2 (réglable, 4,6 en repli plus souple). Les valeurs sont celles du document d'audit ; elles divergent selon les autorités, donc réglables.
+Kombucha : après la durée minimale de première fermentation, un pH au-dessus de 4,2 est signalé (4,6 en repli plus souple) ; un pH sous 3,0 est signalé comme très acide. Kéfir et yaourt : pH au-dessus de 4,6 après la durée minimale. Les valeurs viennent du document d'audit ; elles divergent selon les autorités, donc réglables.
 
 ## Export et import
 JSON versionné `{format: "fermentation-lab", version: 1, ...}`. Export manuel vers le partage Android. Import avec validation de version. Écriture sûre : deux fichiers alternés avec numéro de séquence pour la sauvegarde automatique (phase 4).

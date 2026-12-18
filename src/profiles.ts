@@ -1,0 +1,16 @@
+import type { Culture, Profile } from './types.ts'
+
+const H = 24
+
+/** Valeurs par défaut issues du document d'audit. Modifiables par lot (copiées au démarrage). */
+export const PROFILES: Record<Culture, Profile> = {
+  kombucha: { minHours: 7 * H, maxHours: 10 * H, phMaxReady: 4.2, phTooAcid: 3.0 },
+  kefir: { minHours: 18, maxHours: 30, phMaxReady: 4.6, phTooAcid: null },
+  yogurt: { minHours: 4, maxHours: 8, phMaxReady: 4.6, phTooAcid: null },
+}
+
+export const CULTURES: Record<Culture, { label: string; defaultTempC: number; hint: string; color: string }> = {
+  kombucha: { label: 'Kombucha', defaultTempC: 24, hint: 'Première fermentation : 7 à 10 jours', color: 'var(--kombucha)' },
+  kefir: { label: 'Kéfir de lait', defaultTempC: 22, hint: 'Environ 24 h à température ambiante', color: 'var(--kefir)' },
+  yogurt: { label: 'Yaourt', defaultTempC: 42, hint: '4 à 6 h autour de 42 °C', color: 'var(--yogurt)' },
+}

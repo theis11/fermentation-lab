@@ -1,48 +1,198 @@
-import { useEffect, useState } from 'react'
-import { Bell } from 'lucide-react'
-import { permissionState, requestPermission, scheduleTest, type PermState } from './notify'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BookOpen, DatabaseZap, FlaskConical, Home, SlidersHorizontal } from 'lucide-react'
+import { db } from './db.ts'
+import { changeStartDate, moveToStage } from './lots.ts'
+import { DEFAULT_SETTINGS, resolveTheme } from './settings.ts'
+import { permissionState, requestPermission, setupActions, syncAllReminders, syncLotReminders, type PermState } from './notify.ts'
+import { fmtDate } from './format.ts'
+import { Empty, PermissionBanner } from './ui.tsx'
+import { Today } from './screens/Today.tsx'
+import { Lots } from './screens/Lots.tsx'
+import { NewLot } from './screens/NewLot.tsx'
+import { Detail } from './screens/Detail.tsx'
+import { AddMeasure } from './screens/AddMeasure.tsx'
+import { Settings } from './screens/Settings.tsx'
+import type { Lot, LotEvent, Settings as S, Stage } from './types.ts'
 
-const cultures = [
-  { key: 'kombucha', name: 'Kombucha', note: 'Première fermentation : 7 à 10 jours' },
-  { key: 'kefir', name: 'Kéfir de lait', note: 'Environ 24 h à température ambiante' },
-  { key: 'yogurt', name: 'Yaourt', note: '4 à 6 h autour de 42 °C' },
-]
+type Tab = 'today' | 'lots' | 'science' | 'settings'
+type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab }
+
+const uid = () => crypto.randomUUID()
+const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
+const STAGE_TEXT: Record<Stage, string> = { f1: 'première étape', f2: 'seconde fermentation', fridge: 'au frais', done: 'terminé' }
 
 export function App() {
-  const [perm, setPerm] = useState<PermState>('prompt')
-  const [status, setStatus] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [lots, setLots] = useState<Lot[]>([])
+  const [events, setEvents] = useState<LotEvent[]>([])
+  const [settings, setSettings] = useState<S>(DEFAULT_SETTINGS)
+  const [view, setView] = useState<View>({ name: 'today' })
+  const [now, setNow] = useState(Date.now())
+  const [perm, setPerm] = useState<PermState>('web')
+  const [toast, setToast] = useState('')
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+  const advance = () => settingsRef.current.reminderAdvanceH
 
-  useEffect(() => { permissionState().then(setPerm) }, [])
-
-  async function test() {
+  /** Lecture de la base ; en cas d'échec, l'écran d'erreur remplace le contenu (aucune donnée n'est écrasée). */
+  const reload = useCallback(async () => {
     try {
-      let p = perm
-      if (p !== 'granted' && p !== 'web') p = await requestPermission()
-      setPerm(p)
-      if (p === 'web') { setStatus('Les notifications ne fonctionnent que dans l’application Android.'); return }
-      if (p !== 'granted') { setStatus('Permission refusée.'); return }
-      const at = await scheduleTest(60)
-      setStatus(`Notification programmée à ${at.toLocaleTimeString('fr-FR')}. Ferme l’application pour tester.`)
-    } catch (e) {
-      setStatus(`Échec : ${e instanceof Error ? e.message : String(e)}`)
+      const [l, e, s] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings()])
+      setLots(l); setEvents(e); setSettings(s); setLoadError(null)
+      return { lots: l, settings: s }
+    } catch (err) {
+      setLoadError(errText(err))
+      return null
+    } finally { setLoading(false) }
+  }, [])
+
+  /** Écriture protégée : un échec est signalé, l'état affiché est relu depuis la base. */
+  const guard = useCallback(async (label: string, fn: () => Promise<unknown>) => {
+    try { await fn() } catch (err) { setToast(`${label} : ${errText(err)}`) }
+    await reload()
+  }, [reload])
+
+  // Lancement : lecture, actions de notification, reprogrammation complète (filet de sécurité après redémarrage).
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      const data = await reload()
+      setPerm(await permissionState().catch(() => 'web' as const))
+      await setupActions(async (lotId, at) => {
+        await db().addEvent({ id: uid(), lotId, at, type: 'note', text: 'Contrôle fait (depuis la notification)' })
+        if (alive) await reload()
+      }).catch(() => {})
+      if (data) await syncAllReminders(data.lots, data.settings.reminderAdvanceH).catch(err => setToast(`Rappels non reprogrammés : ${errText(err)}`))
+    })()
+    return () => { alive = false }
+  }, [reload])
+
+  // Permission accordée après coup (bandeau, réglages) : les lots déjà créés reçoivent leurs rappels.
+  const prevPerm = useRef<PermState>(perm)
+  useEffect(() => {
+    if (perm === 'granted' && prevPerm.current !== 'granted' && prevPerm.current !== 'web') {
+      syncAllReminders(lots, advance()).catch(err => setToast(`Rappels non programmés : ${errText(err)}`))
     }
+    prevPerm.current = perm
+  }, [perm]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t) }, [])
+  // Retour dans l'application (par exemple depuis les réglages Android) : heure et permission à jour.
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === 'visible') { setNow(Date.now()); permissionState().then(setPerm).catch(() => {}) } }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
+  useEffect(() => { if (toast) { const t = setTimeout(() => setToast(''), 5000); return () => clearTimeout(t) } }, [toast])
+
+  // Thème : choix manuel ou suivi du système.
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: light)')
+    const apply = () => { document.documentElement.dataset.theme = resolveTheme(settings.theme, mq.matches) }
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [settings.theme])
+
+  const byLot = useMemo(() => {
+    const m = new Map<string, LotEvent[]>()
+    for (const e of events) m.set(e.lotId, [...(m.get(e.lotId) ?? []), e])
+    return m
+  }, [events])
+
+  async function create(lot: Lot) {
+    let ok = false
+    await guard('Création impossible', async () => {
+      await db().putLot(lot)
+      await db().addEvent({ id: uid(), lotId: lot.id, at: lot.startedAt, type: 'demarrage', text: 'Démarrage du lot' })
+      ok = true
+      let p = perm
+      if (p === 'prompt') { p = await requestPermission(); setPerm(p) }
+      await syncLotReminders(lot, advance())
+    })
+    if (ok) setView({ name: 'detail', id: lot.id, from: 'today' })
   }
 
+  async function update(next: Lot, text: string, type: LotEvent['type'] = 'etape') {
+    await guard('Modification impossible', async () => {
+      await db().putLot(next)
+      await db().addEvent({ id: uid(), lotId: next.id, at: Date.now(), type, text })
+      await syncLotReminders(next, advance())
+    })
+  }
+
+  async function saveSettings(s: S) {
+    const prevAdvance = settings.reminderAdvanceH
+    setSettings(s)
+    await guard('Réglage non enregistré', async () => {
+      await db().putSettings(s)
+      if (s.reminderAdvanceH !== prevAdvance) await syncAllReminders(lots, s.reminderAdvanceH)
+    })
+  }
+
+  const tab: Tab = 'from' in view ? view.from : view.name
+  const go = (v: View) => { setView(v); window.scrollTo(0, 0) }
+  const open = (id: string) => go({ name: 'detail', id, from: tab })
+  const newLot = () => go({ name: 'new', from: tab })
+  const current = 'id' in view ? lots.find(l => l.id === view.id) : undefined
+
+  let content
+  if (loading) content = <div className="loading">Chargement…</div>
+  else if (loadError) {
+    content = (
+      <div className="error-state" role="alert">
+        <DatabaseZap size={36} />
+        <h2>Lecture des données impossible</h2>
+        <p className="meta">Tes lots ne sont pas effacés : la base n’a pas pu être ouverte.</p>
+        <code>{loadError}</code>
+        <button onClick={() => { setLoading(true); reload() }}>Réessayer</button>
+      </div>
+    )
+  } else if ((view.name === 'detail' || view.name === 'measure') && !current) {
+    content = <Empty action={<button onClick={() => go({ name: tab })}>Retour</button>}>Ce lot est introuvable.</Empty>
+  } else if (view.name === 'detail' && current) {
+    content = (
+      <Detail lot={current} events={byLot.get(current.id) ?? []} now={now} back={() => go({ name: view.from })}
+        onAddMeasure={() => go({ name: 'measure', id: current.id, from: view.from })}
+        onStage={to => update(moveToStage(current, to, Date.now()), `Étape : ${STAGE_TEXT[to]}`)}
+        onFail={() => update(moveToStage(current, 'done', Date.now(), true), 'Lot raté', 'echec')}
+        onStartDate={async t => {
+          try {
+            const next = changeStartDate(current, t, Date.now())
+            await update(next, `Date de démarrage modifiée : ${fmtDate(current.startedAt)} → ${fmtDate(t)}`, 'note')
+            return null
+          } catch (err) { return errText(err) }
+        }} />
+    )
+  } else if (view.name === 'measure' && current) {
+    content = (
+      <AddMeasure lot={current} back={() => go({ name: 'detail', id: current.id, from: view.from })}
+        onSave={async e => {
+          let ok = false
+          await guard('Mesure non enregistrée', async () => { await db().addEvent({ ...e, id: uid() }); ok = true })
+          if (ok) go({ name: 'detail', id: current.id, from: view.from })
+        }} />
+    )
+  } else if (view.name === 'new') content = <NewLot count={lots.length} onCreate={create} onCancel={() => go({ name: view.from })} />
+  else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} />
+  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} />
+  else if (view.name === 'science') content = <><div className="head"><h1>Science</h1></div><Empty icon={<BookOpen size={40} />}>La bibliothèque de références arrive dans une prochaine version.</Empty></>
+  else content = <Settings settings={settings} perm={perm} onPerm={setPerm} onChange={saveSettings} />
+
+  const showBanner = !loading && !loadError && view.name !== 'settings' && (view.name === 'today' || view.name === 'lots' || view.name === 'detail')
   return (
-    <main>
-      <h1>Fermentation Lab</h1>
-      <p className="sub">Phase 0 : socle et test de notification</p>
-      {perm === 'denied' && (
-        <div className="banner">Les notifications sont bloquées : active-les dans les réglages Android de l’application.</div>
-      )}
-      {cultures.map(c => (
-        <div key={c.key} className={`card ${c.key}`}>
-          <h2>{c.name}</h2>
-          <p>{c.note}</p>
-        </div>
-      ))}
-      <button onClick={test}><Bell size={16} style={{ verticalAlign: '-2px', marginRight: 8 }} />Tester une notification dans 1 minute</button>
-      <div className="status">{status}</div>
-    </main>
+    <div className="app">
+      <main>
+        {showBanner && <PermissionBanner perm={perm} onAsk={async () => setPerm(await requestPermission())} />}
+        {content}
+      </main>
+      {toast && <div className="toast" role="alert" onClick={() => setToast('')}>{toast}</div>}
+      <nav className="tabs"><div>
+        {([['today', 'Aujourd’hui', Home], ['lots', 'Lots', FlaskConical], ['science', 'Science', BookOpen], ['settings', 'Réglages', SlidersHorizontal]] as const).map(([k, l, Icon]) => (
+          <button key={k} className={`tab ${tab === k ? 'on' : ''}`} aria-current={tab === k ? 'page' : undefined} onClick={() => go({ name: k })}><Icon size={22} />{l}</button>
+        ))}
+      </div></nav>
+    </div>
   )
 }

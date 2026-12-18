@@ -1,0 +1,67 @@
+export type Culture = 'kombucha' | 'kefir' | 'yogurt'
+export type Stage = 'f1' | 'f2' | 'fridge' | 'done'
+
+export interface Profile {
+  minHours: number
+  maxHours: number
+  /** pH au-dessus duquel le produit est signalé comme pas assez acide, une fois la durée minimale passée. */
+  phMaxReady: number | null
+  /** pH en dessous duquel le produit est signalé comme très acide. */
+  phTooAcid: number | null
+}
+
+/** Paramètres saisis au démarrage. Tous facultatifs. */
+export interface LotParams {
+  volumeL?: number
+  /** Kombucha : poids du SCOBY (g). */
+  scobyG?: number
+  /** Kombucha : note de pellicule au démarrage (aspect, épaisseur…). */
+  pellicleNote?: string
+  /** Kombucha : thé (g) et sucre (g). */
+  teaG?: number
+  sugarG?: number
+  /** Kéfir : grains (g) et lait (mL). */
+  grainsG?: number
+  milkMl?: number
+}
+
+export interface Lot {
+  id: string
+  culture: Culture
+  name: string
+  startedAt: number
+  stage: Stage
+  stageStartedAt: number
+  /** Température prévue (°C). */
+  tempC: number
+  params: LotParams
+  /** Profil copié au démarrage : modifier les profils par défaut ne change pas les lots existants. */
+  profile: Profile
+  archived: boolean
+  failed?: boolean
+  endedAt?: number
+}
+
+export type EventType = 'demarrage' | 'mesure' | 'note' | 'etape' | 'echec'
+
+export interface LotEvent {
+  id: string
+  lotId: string
+  at: number
+  type: EventType
+  ph?: number
+  tempC?: number
+  /** Kombucha : poids du SCOBY (g) au moment de la mesure. */
+  scobyG?: number
+  /** Kombucha : note de pellicule. */
+  pellicle?: string
+  text?: string
+}
+
+export type ThemeChoice = 'system' | 'light' | 'dark'
+
+export interface Settings {
+  theme: ThemeChoice
+  /** Avance du rappel « bientôt prêt », en heures. 0 désactive ce rappel. */
+  reminderAdvanceH: number
+}
