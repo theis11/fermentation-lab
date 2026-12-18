@@ -22,13 +22,15 @@ import { Calendar } from './screens/Calendar.tsx'
 import { suggestDuration } from './suggest.ts'
 import { Hotel } from './screens/Hotel.tsx'
 import { CultureDetail } from './screens/CultureDetail.tsx'
+import { QuickRecipes, RecipeDetail, RecipeEditor, Recipes } from './screens/Recipes.tsx'
+import { createRecipe, formFrom, formFromLot, latestVersion, lotFromRecipe, nextVersion, type VersionContent } from './recipes.ts'
 // Chargés à la demande : ni l'onglet Science ni le générateur PDF ne ralentissent le démarrage.
 const Science = lazy(() => import('./screens/Science.tsx').then(m => ({ default: m.Science })))
-import type { CultureEvent, CultureStock, Lot, LotEvent, Photo, Settings as S, Stage } from './types.ts'
+import type { Culture, CultureEvent, CultureStock, Lot, LotEvent, Photo, Recipe, RecipeVersion, Settings as S, Stage } from './types.ts'
 import { checkImageFile, makeImages } from './photos.ts'
 
 type Tab = 'today' | 'lots' | 'science' | 'settings'
-type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab } | { name: 'hotel'; from: Tab } | { name: 'failed'; from: Tab } | { name: 'calendar'; from: Tab } | { name: 'culture'; cultureId: string; from: Tab }
+type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab } | { name: 'hotel'; from: Tab } | { name: 'failed'; from: Tab } | { name: 'calendar'; from: Tab } | { name: 'culture'; cultureId: string; from: Tab } | { name: 'recipes'; from: Tab } | { name: 'recipe'; recipeId: string; from: Tab } | { name: 'recipeEdit'; recipeId?: string; fromLotId?: string; culture?: Culture; from: Tab }
 
 const uid = () => crypto.randomUUID()
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -41,6 +43,8 @@ export function App() {
   const [events, setEvents] = useState<LotEvent[]>([])
   const [stocks, setStocks] = useState<CultureStock[]>([])
   const [stockEvents, setStockEvents] = useState<CultureEvent[]>([])
+  const [recipes, setRecipes] = useState<Recipe[]>([])
+  const [recipeVersions, setRecipeVersions] = useState<RecipeVersion[]>([])
   const [covers, setCovers] = useState<Map<string, Photo>>(new Map())
   const [photoVersion, setPhotoVersion] = useState(0)
   const [settings, setSettings] = useState<S>(DEFAULT_SETTINGS)
@@ -56,8 +60,8 @@ export function App() {
   /** Lecture de la base ; en cas d'échec, l'écran d'erreur remplace le contenu (aucune donnée n'est écrasée). */
   const reload = useCallback(async () => {
     try {
-      const [l, e, s, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents()])
-      setLots(l); setEvents(e); setSettings(s); setStocks(c); setStockEvents(ce); setLoadError(null)
+      const [l, e, s, c, ce, r, rv] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions()])
+      setLots(l); setEvents(e); setSettings(s); setStocks(c); setStockEvents(ce); setRecipes(r); setRecipeVersions(rv); setLoadError(null)
       // Listes : seulement la dernière miniature de chaque lot (jamais les images complètes).
       db().latestThumbs(l.map(x => x.id)).then(setCovers).catch(() => setCovers(new Map()))
       return { lots: l, settings: s }
@@ -132,17 +136,51 @@ export function App() {
     return m
   }, [events])
 
-  async function create(lot: Lot) {
+  async function create(lot: Lot, text = 'Démarrage du lot') {
     let ok = false
     await guard('Création impossible', async () => {
       await db().putLot(lot)
-      await db().addEvent({ id: uid(), lotId: lot.id, at: lot.startedAt, type: 'demarrage', text: 'Démarrage du lot' })
+      await db().addEvent({ id: uid(), lotId: lot.id, at: lot.startedAt, type: 'demarrage', text })
       ok = true
       let p = perm
       if (p === 'prompt') { p = await requestPermission(); setPerm(p) }
       await syncLotReminders(lot, advance())
     })
     if (ok) setView({ name: 'detail', id: lot.id, from: 'today' })
+  }
+
+  /** Démarrage en un geste : dernière version de la recette, maintenant. */
+  async function startRecipe(recipeId: string) {
+    const recipe = recipes.find(r => r.id === recipeId)
+    const v = latestVersion(recipeVersions, recipeId)
+    if (!recipe || !v) { setToast('Recette introuvable.'); return }
+    const lot = lotFromRecipe(recipe, v, { id: uid(), now: Date.now(), lots })
+    await create(lot, `Démarrage du lot (recette « ${recipe.name} », version ${v.n})`)
+  }
+
+  /** Nouvelle recette, ou nouvelle version / renommage d'une recette existante. Renvoie un message d'erreur ou null. */
+  async function saveRecipe(target: { recipeId?: string; fromLotId?: string }, input: { culture: Culture; name: string; content: VersionContent }, from: Tab): Promise<string | null> {
+    try {
+      const now = Date.now()
+      const existing = target.recipeId ? recipes.find(r => r.id === target.recipeId) : undefined
+      let id: string
+      if (!existing) {
+        const { recipe, version } = createRecipe({ id: uid(), versionId: uid(), culture: input.culture, name: input.name, now, content: input.content, fromLotId: target.fromLotId })
+        await db().addRecipe(recipe, version)
+        id = recipe.id
+      } else {
+        id = existing.id
+        const name = input.name.trim()
+        const renamed = name && name !== existing.name
+        let v: RecipeVersion | null = null
+        try { v = nextVersion(recipeVersions, existing.id, { id: uid(), now, content: input.content, fromLotId: target.fromLotId }) } catch (err) { if (!renamed) throw err }
+        if (renamed) await db().putRecipe({ ...existing, name })
+        if (v) await db().addRecipeVersion(v)
+      }
+      await reload()
+      go({ name: 'recipe', recipeId: id, from })
+      return null
+    } catch (err) { return errText(err) }
   }
 
   async function update(next: Lot, text: string, type: LotEvent['type'] = 'etape') {
@@ -184,11 +222,12 @@ export function App() {
   const backup: BackupActions = {
     async exportJson() {
       const now = Date.now()
-      const [l, e, st, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents()])
+      const data = await loadAll()
       try {
-        await shareTextFile(backupFileName(now, 'json'), JSON.stringify(buildBackup({ lots: l, events: e, cultures: c, cultureEvents: ce, settings: st }, now), null, 1), 'application/json', 'Sauvegarde Fermentation Lab')
+        await shareTextFile(backupFileName(now, 'json'), JSON.stringify(buildBackup(data, now), null, 1), 'application/json', 'Sauvegarde Fermentation Lab')
       } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
-      return `Export prêt : ${l.length} lot${l.length > 1 ? 's' : ''}, ${e.length} événement${e.length > 1 ? 's' : ''}.`
+      const nl = data.lots.length, ne = data.events.length, nr = data.recipes.length
+      return `Export prêt : ${nl} lot${nl > 1 ? 's' : ''}, ${ne} événement${ne > 1 ? 's' : ''}${nr ? `, ${nr} recette${nr > 1 ? 's' : ''}` : ''}.`
     },
     async exportCsv() {
       const now = Date.now()
@@ -203,22 +242,23 @@ export function App() {
 
   /** Import en ajout seul (fichier choisi ou sauvegarde automatique). */
   async function applyImport(data: BackupData): Promise<string> {
-    const [l, e, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().listCultures(), db().listCultureEvents()])
-    const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id), cultureIds: c.map(x => x.id), cultureEventIds: ce.map(x => x.id) })
-    await db().importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents)
+    const [l, e, c, ce, r, rv] = await Promise.all([db().listLots(), db().listEvents(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions()])
+    const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id), cultureIds: c.map(x => x.id), cultureEventIds: ce.map(x => x.id), recipeIds: r.map(x => x.id), recipeVersionIds: rv.map(x => x.id) })
+    await db().importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents, plan.recipes, plan.recipeVersions)
     // Installation vide : les réglages de la sauvegarde sont repris aussi.
     if (l.length === 0) await db().putSettings(data.settings)
     const fresh = await reload()
     if (fresh) await syncAll().catch(() => {})
     const skipped = plan.skippedLots ? ` ${plan.skippedLots} lot${plan.skippedLots > 1 ? 's' : ''} déjà présent${plan.skippedLots > 1 ? 's' : ''}, ignoré${plan.skippedLots > 1 ? 's' : ''}.` : ''
-    const hotel = plan.cultures.length ? `, ${plan.cultures.length} culture${plan.cultures.length > 1 ? 's' : ''}` : ''
+    const hotel = (plan.cultures.length ? `, ${plan.cultures.length} culture${plan.cultures.length > 1 ? 's' : ''}` : '')
+      + (plan.recipes.length ? `, ${plan.recipes.length} recette${plan.recipes.length > 1 ? 's' : ''}` : '')
     return `Import réussi : ${plan.lots.length} lot${plan.lots.length > 1 ? 's' : ''}${hotel} et ${plan.events.length} événement${plan.events.length > 1 ? 's' : ''} ajoutés.${skipped}`
   }
 
   /* ---- sauvegarde automatique quotidienne (deux fichiers alternés) ---- */
   const loadAll = async (): Promise<BackupData> => {
-    const [l, e, st, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents()])
-    return { lots: l, events: e, settings: st, cultures: c, cultureEvents: ce }
+    const [l, e, st, c, ce, r, rv] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions()])
+    return { lots: l, events: e, settings: st, cultures: c, cultureEvents: ce, recipes: r, recipeVersions: rv }
   }
   const refreshAuto = useCallback(async (extra?: Partial<AutoInfo>) => {
     try {
@@ -269,7 +309,7 @@ export function App() {
   const tab: Tab = 'from' in view ? view.from : view.name
   const go = (v: View) => { setView(v); window.scrollTo(0, 0) }
   // TalkBack : à chaque changement d'écran, le focus passe sur le titre (sinon il reste sur un bouton disparu).
-  const viewKey = view.name + ('id' in view ? `:${view.id}` : '')
+  const viewKey = view.name + ('id' in view ? `:${view.id}` : 'recipeId' in view ? `:${view.recipeId}` : '')
   const firstView = useRef(true)
   useEffect(() => {
     if (firstView.current) { firstView.current = false; return }
@@ -334,6 +374,13 @@ export function App() {
           try { await shareBinaryFile(pdfFileName(current, at), bytes, 'application/pdf', `Fiche ${current.name}`) } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
           return `Fiche PDF prête (${Math.max(1, Math.round(bytes.length / 1024))} Ko).`
         }}
+        recipe={(() => {
+          const r = recipes.find(x => x.id === current.recipeId)
+          const v = recipeVersions.find(x => x.id === current.recipeVersionId)
+          return r ? { name: r.name, n: v?.n ?? null } : null
+        })()}
+        onOpenRecipe={() => current.recipeId && go({ name: 'recipe', recipeId: current.recipeId, from: view.from })}
+        onSaveAsRecipe={() => go({ name: 'recipeEdit', fromLotId: current.id, recipeId: recipes.some(r => r.id === current.recipeId) ? current.recipeId : undefined, from: view.from })}
         onStartDate={async t => {
           try {
             const next = changeStartDate(current, t, Date.now())
@@ -351,7 +398,24 @@ export function App() {
           if (ok) go({ name: 'detail', id: current.id, from: view.from })
         }} />
     )
-  } else if (view.name === 'new') content = <NewLot count={lots.length} stocks={stocks} suggest={c => suggestDuration(lots, byLot, c)} onCreate={create} onCancel={() => go({ name: view.from })} />
+  } else if (view.name === 'recipes') content = <Recipes recipes={recipes} versions={recipeVersions} lots={lots} back={() => go({ name: view.from })} open={id => go({ name: 'recipe', recipeId: id, from: view.from })} onNew={() => go({ name: 'recipeEdit', from: view.from })} onStart={startRecipe} />
+  else if (view.name === 'recipe') {
+    const r = recipes.find(x => x.id === view.recipeId)
+    content = !r ? <Empty action={<button onClick={() => go({ name: 'recipes', from: view.from })}>Retour</button>}>Cette recette est introuvable.</Empty> : (
+      <RecipeDetail recipe={r} versions={recipeVersions} lots={lots} events={byLot} covers={covers} now={now} back={() => go({ name: 'recipes', from: view.from })}
+        onStart={startRecipe} onEdit={() => go({ name: 'recipeEdit', recipeId: r.id, from: view.from })}
+        onArchive={async archived => { await guard('Recette non enregistrée', () => db().putRecipe({ ...r, archived })) }}
+        openLot={id => go({ name: 'detail', id, from: view.from })} />
+    )
+  } else if (view.name === 'recipeEdit') {
+    const r = view.recipeId ? recipes.find(x => x.id === view.recipeId) : undefined
+    const lot = view.fromLotId ? lots.find(x => x.id === view.fromLotId) : undefined
+    const last = r ? latestVersion(recipeVersions, r.id) : undefined
+    const initial = lot ? formFromLot(lot) : r && last ? formFrom(r.culture, last) : undefined
+    const back = () => go(lot ? { name: 'detail', id: lot.id, from: view.from } : r ? { name: 'recipe', recipeId: r.id, from: view.from } : { name: 'recipes', from: view.from })
+    content = <RecipeEditor key={`${view.recipeId}:${view.fromLotId}`} recipe={r} initial={initial} culture={view.culture} fromLot={lot} back={back} onSave={input => saveRecipe({ recipeId: r?.id, fromLotId: lot?.id }, input, view.from)} />
+  } else if (view.name === 'new') content = <NewLot count={lots.length} stocks={stocks} suggest={c => suggestDuration(lots, byLot, c)} onCreate={create} onCancel={() => go({ name: view.from })}
+    quick={<QuickRecipes recipes={recipes} versions={recipeVersions} lots={lots} onStart={startRecipe} onAll={() => go({ name: 'recipes', from: view.from })} />} />
   else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} covers={covers} stocks={stocks} stockEvents={stockEvents} openHotel={() => go({ name: 'hotel', from: 'today' })} openStock={id => go({ name: 'culture', cultureId: id, from: 'today' })} />
   else if (view.name === 'hotel') content = <Hotel stocks={stocks} events={stockEvents} now={now} back={() => go({ name: view.from })} open={id => go({ name: 'culture', cultureId: id, from: view.from })} onCreate={createStock} />
   else if (view.name === 'culture') {
@@ -362,7 +426,7 @@ export function App() {
         onEvent={e => stockEvent(c.id, e)} onUpdate={updateStock} />
     )
   }
-  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} covers={covers} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} onFailed={() => go({ name: 'failed', from: 'lots' })} onCalendar={() => go({ name: 'calendar', from: 'lots' })} />
+  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} covers={covers} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} onFailed={() => go({ name: 'failed', from: 'lots' })} onCalendar={() => go({ name: 'calendar', from: 'lots' })} onRecipes={() => go({ name: 'recipes', from: 'lots' })} />
   else if (view.name === 'calendar') content = <Calendar lots={lots} events={events} stocks={stocks} stockEvents={stockEvents} now={now} back={() => go({ name: view.from })} openLot={id => go({ name: 'detail', id, from: 'lots' })} openStock={id => go({ name: 'culture', cultureId: id, from: 'lots' })} />
   else if (view.name === 'failed') content = <Failed lots={lots} back={() => go({ name: view.from })} open={id => go({ name: 'detail', id, from: 'lots' })} />
   else if (view.name === 'compare') content = <Compare lots={view.ids.map(id => lots.find(l => l.id === id)).filter((l): l is Lot => !!l)} events={byLot} back={() => go({ name: view.from })} />

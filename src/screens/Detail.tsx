@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileText, Plus } from 'lucide-react'
+import { BookMarked, FileText, Plus } from 'lucide-react'
 import { CULTURES } from '../profiles.ts'
 import { computeStatus, formatDuration, lastValue } from '../status.ts'
 import { fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../format.ts'
@@ -29,7 +29,7 @@ function describe(e: LotEvent): string {
   ].filter(Boolean).join(' · ')
 }
 
-export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, photoVersion, onAddPhoto, onDeletePhoto, onStage, onFail, onStartDate, onExportPdf }: {
+export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, photoVersion, onAddPhoto, onDeletePhoto, onStage, onFail, onStartDate, onExportPdf, recipe, onOpenRecipe, onSaveAsRecipe }: {
   lot: Lot; events: LotEvent[]; now: number; q10: number; back: () => void
   onAddMeasure: () => void
   photoVersion: number
@@ -40,6 +40,10 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
   onFail: (reason: string, note: string) => Promise<void>
   onStartDate: (t: number) => Promise<string | null>
   onExportPdf: () => Promise<string>
+  /** Recette d'origine (nom, numéro de version) ou null. */
+  recipe: { name: string; n: number | null } | null
+  onOpenRecipe: () => void
+  onSaveAsRecipe: () => void
 }) {
   const [pdfMsg, setPdfMsg] = useState<{ text: string; error: boolean } | null>(null)
   const [pdfBusy, setPdfBusy] = useState(false)
@@ -87,7 +91,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
   return (
     <>
       <Back onClick={back} />
-      <div className="head"><div><h1 style={{ fontSize: '1.5rem' }}>{lot.name}</h1><p className="date">{c.label} · démarré le {fmtDate(lot.startedAt)}</p></div><span className={`pill ${st.tone}`}>{st.label}</span></div>
+      <div className="head"><div><h1 style={{ fontSize: '1.5rem' }}>{lot.name}</h1><p className="date">{c.label} · démarré le {fmtDate(lot.startedAt)}</p>{recipe && <button className="link-btn" onClick={onOpenRecipe}><BookMarked size={14} aria-hidden="true" />Recette « {recipe.name} »{recipe.n != null ? `, version ${recipe.n}` : ''}</button>}</div><span className={`pill ${st.tone}`}>{st.label}</span></div>
       <div className="tiles" role="group" aria-label="Dernières valeurs">
         <div className="tile"><small>pH</small><b style={st.flags.length ? { color: 'var(--danger)' } : undefined}>{ph != null ? fmtNum(ph) : '—'}</b></div>
         <div className="tile"><small>Température</small><b>{fmtNum(temp ?? lot.tempC)} °C</b></div>
@@ -146,6 +150,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
 
       <div className="btns">
         {next && <button onClick={() => onStage(next.to)}>{next.label}</button>}
+        <button className="ghost" onClick={onSaveAsRecipe}><BookMarked size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} aria-hidden="true" />{recipe ? 'Nouvelle version de la recette depuis ce lot' : 'Enregistrer comme recette'}</button>
         <button className="ghost" onClick={exportPdf} disabled={pdfBusy} aria-busy={pdfBusy}><FileText size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />{pdfBusy ? 'Création du PDF…' : 'Exporter la fiche en PDF'}</button>
         {!lot.archived && !failing && <button className="danger" onClick={() => setFailing(true)}>Marquer comme raté</button>}
       </div>

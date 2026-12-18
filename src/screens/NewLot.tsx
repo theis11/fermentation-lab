@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CULTURES } from '../profiles.ts'
 import { newLot, parseNumber } from '../lots.ts'
 import { fromLocalInput, toLocalInput } from '../format.ts'
@@ -11,7 +11,7 @@ import { STOCK_FOR, STOCK_LABEL } from '../hotel.ts'
 type Fields = 'temp' | 'vol' | 'scoby' | 'tea' | 'sugar' | 'grains' | 'milk' | 'hours'
 const LABELS: Record<Fields, string> = { temp: 'Température prévue', vol: 'Volume', scoby: 'Poids du SCOBY', tea: 'Thé', sugar: 'Sucre', grains: 'Grains', milk: 'Lait', hours: 'Durée d’incubation' }
 
-export function NewLot({ count, suggest, stocks, onCreate, onCancel }: { count: number; suggest: (c: Culture) => Suggestion | null; stocks: CultureStock[]; onCreate: (l: Lot) => Promise<void>; onCancel: () => void }) {
+export function NewLot({ count, suggest, stocks, onCreate, onCancel, quick }: { quick?: ReactNode; count: number; suggest: (c: Culture) => Suggestion | null; stocks: CultureStock[]; onCreate: (l: Lot) => Promise<void>; onCancel: () => void }) {
   const [culture, setCulture] = useState<Culture>('kombucha')
   const [name, setName] = useState('')
   const [start, setStart] = useState(() => toLocalInput(Date.now()))
@@ -71,6 +71,7 @@ export function NewLot({ count, suggest, stocks, onCreate, onCancel }: { count: 
     <>
       <Back onClick={onCancel} />
       <div className="head"><h1>Nouveau lot</h1></div>
+      {quick}
       <div className="pick" role="radiogroup" aria-label="Culture">
         {(Object.keys(CULTURES) as Culture[]).map(k => (
           <button key={k} role="radio" aria-checked={culture === k} className={culture === k ? 'on' : ''} style={{ ['--c' as string]: CULTURES[k].color }} onClick={() => setCulture(k)}>
@@ -120,7 +121,7 @@ export function NewLot({ count, suggest, stocks, onCreate, onCancel }: { count: 
       {culture === 'yogurt' && (
         <label className="field">Durée d’incubation (h)<input inputMode="decimal" value={f.hours} onChange={set('hours')} placeholder="4" /></label>
       )}
-      {errors.length > 0 && <ul className="errors" role="alert">{errors.map(e => <li key={e}>{e}</li>)}</ul>}
+      {errors.length > 0 && <div role="alert"><ul className="errors">{errors.map(e => <li key={e}>{e}</li>)}</ul></div>}
       <p className="meta">Durées et seuils de pH : valeurs par défaut indicatives, copiées dans le lot. Ce n’est pas un avis médical.</p>
       <div className="btns"><button onClick={submit} disabled={busy}>Démarrer le lot</button></div>
     </>
