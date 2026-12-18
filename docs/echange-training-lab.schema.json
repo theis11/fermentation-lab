@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fermentation-lab-training-lab/1",
+  "title": "Fermentation Lab → Training Lab, version 1",
+  "description": "Lots et volumes rendus disponibles. Aucune quantité bue, aucune calorie, aucun glucide : voir docs/echange-training-lab.md.",
+  "type": "object",
+  "required": ["format", "version", "exportedAt", "timeZone", "app", "batches", "volumes"],
+  "properties": {
+    "format": { "const": "fermentation-lab-training-lab" },
+    "version": { "const": 1 },
+    "exportedAt": { "$ref": "#/$defs/instant" },
+    "timeZone": { "type": "string", "minLength": 1, "description": "Fuseau IANA de l'appareil ; les champs date et *Date sont des jours locaux dans ce fuseau." },
+    "app": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": { "name": { "const": "Fermentation Lab" }, "version": { "type": "string", "minLength": 1 } }
+    },
+    "batches": { "type": "array", "items": { "$ref": "#/$defs/batch" } },
+    "volumes": { "type": "array", "items": { "$ref": "#/$defs/volume" } }
+  },
+  "$defs": {
+    "instant": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$", "description": "Instant ISO 8601 en UTC." },
+    "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Jour local AAAA-MM-JJ dans timeZone." },
+    "positive": { "type": "number", "exclusiveMinimum": 0 },
+    "batch": {
+      "type": "object",
+      "required": ["id", "name", "culture", "drink", "state", "continuous", "startedAt", "startDate"],
+      "dependentRequired": { "endedAt": ["endDate"], "endDate": ["endedAt"] },
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "culture": { "enum": ["kombucha", "milkKefir", "waterKefir", "yogurt"] },
+        "drink": { "type": "boolean" },
+        "state": { "enum": ["running", "done", "failed"] },
+        "continuous": { "type": "boolean" },
+        "startedAt": { "$ref": "#/$defs/instant" },
+        "startDate": { "$ref": "#/$defs/day" },
+        "endedAt": { "$ref": "#/$defs/instant" },
+        "endDate": { "$ref": "#/$defs/day" },
+        "startVolumeMl": { "$ref": "#/$defs/positive" },
+        "sugarAddedG": { "$ref": "#/$defs/positive", "description": "Sucre ajouté (départ et réapprovisionnements), pas le sucre restant." },
+        "milkMl": { "$ref": "#/$defs/positive" }
+      }
+    },
+    "volume": {
+      "type": "object",
+      "required": ["id", "batchId", "type", "at", "date", "volumeMl"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "description": "Stable d'un export à l'autre : sert à dédoublonner." },
+        "batchId": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["draw", "batchEnd"] },
+        "at": { "$ref": "#/$defs/instant" },
+        "date": { "$ref": "#/$defs/day" },
+        "volumeMl": { "$ref": "#/$defs/positive", "description": "Volume rendu disponible, pas un volume bu." }
+      }
+    }
+  }
+}

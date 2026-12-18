@@ -25,6 +25,8 @@ import { CultureDetail } from './screens/CultureDetail.tsx'
 import { QuickRecipes, RecipeDetail, RecipeEditor, Recipes } from './screens/Recipes.tsx'
 import { IngredientDetail, Shopping, Stock } from './screens/Stock.tsx'
 import { refillMoves } from './continuous.ts'
+import { buildExchange, exchangeFileName } from './exchange.ts'
+import { version as APP_VERSION } from '../package.json'
 import { consumption, consumptionText, fmtQty, inventoryMove, shoppingList, shoppingText, type PlanEntry } from './stock.ts'
 import { createRecipe, formFrom, formFromLot, latestVersion, lotFromRecipe, nextVersion, type VersionContent } from './recipes.ts'
 // Chargés à la demande : ni l'onglet Science ni le générateur PDF ne ralentissent le démarrage.
@@ -280,6 +282,16 @@ export function App() {
       if (!n) return 'Aucune mesure à exporter.'
       try { await shareTextFile(backupFileName(now, 'csv'), '\uFEFF' + measuresCsv(l, e), 'text/csv', 'Mesures Fermentation Lab') } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
       return `Export CSV prêt : ${n} mesure${n > 1 ? 's' : ''}.`
+    },
+    async exportTrainingLab() {
+      const now = Date.now()
+      const [l, e] = await Promise.all([db().listLots(), db().listEvents()])
+      if (!l.length) return 'Aucun lot à exporter.'
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+      const x = buildExchange(l, e, now, tz, APP_VERSION)
+      try { await shareTextFile(exchangeFileName(now), JSON.stringify(x, null, 1), 'application/json', 'Fermentation Lab pour Training Lab') } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
+      const nb = x.batches.length, nv = x.volumes.length
+      return `Export Training Lab prêt : ${nb} lot${nb > 1 ? 's' : ''}, ${nv} volume${nv > 1 ? 's' : ''} disponible${nv > 1 ? 's' : ''}.`
     },
     importFile: async text => applyImport(parseBackup(text)),
   }

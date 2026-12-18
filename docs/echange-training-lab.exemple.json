@@ -1,0 +1,76 @@
+{
+  "format": "fermentation-lab-training-lab",
+  "version": 1,
+  "exportedAt": "2026-12-17T18:00:00.000Z",
+  "timeZone": "Europe/Paris",
+  "app": {
+    "name": "Fermentation Lab",
+    "version": "1.0.0"
+  },
+  "batches": [
+    {
+      "id": "lot-kombucha-1",
+      "name": "Kombucha classique n° 1",
+      "culture": "kombucha",
+      "drink": true,
+      "state": "done",
+      "continuous": false,
+      "startedAt": "2026-11-20T08:00:00.000Z",
+      "startDate": "2026-11-20",
+      "endedAt": "2026-12-02T08:00:00.000Z",
+      "endDate": "2026-12-02",
+      "startVolumeMl": 3000,
+      "sugarAddedG": 210
+    },
+    {
+      "id": "lot-fut-1",
+      "name": "Fût du salon",
+      "culture": "kombucha",
+      "drink": true,
+      "state": "running",
+      "continuous": true,
+      "startedAt": "2026-11-21T08:00:00.000Z",
+      "startDate": "2026-11-21",
+      "startVolumeMl": 5000,
+      "sugarAddedG": 455
+    },
+    {
+      "id": "lot-eau-1",
+      "name": "Kéfir d’eau citron",
+      "culture": "waterKefir",
+      "drink": true,
+      "state": "running",
+      "continuous": false,
+      "startedAt": "2026-12-16T08:00:00.000Z",
+      "startDate": "2026-12-16",
+      "startVolumeMl": 1500,
+      "sugarAddedG": 80
+    }
+  ],
+  "volumes": [
+    {
+      "id": "evt-prelevement-1",
+      "batchId": "lot-fut-1",
+      "type": "draw",
+      "at": "2026-11-30T18:00:00.000Z",
+      "date": "2026-11-30",
+      "volumeMl": 1500
+    },
+    {
+      "id": "lot-kombucha-1:fin",
+      "batchId": "lot-kombucha-1",
+      "type": "batchEnd",
+      "at": "2026-12-02T08:00:00.000Z",
+      "date": "2026-12-02",
+      "volumeMl": 3000
+    },
+    {
+      "id": "evt-prelevement-2",
+      "batchId": "lot-fut-1",
+      "type": "draw",
+      "at": "2026-12-07T17:00:00.000Z",
+      "date": "2026-12-07",
+      "volumeMl": 1000
+    }
+  ]
+}

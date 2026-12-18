@@ -36,6 +36,9 @@ Sauvegarde automatique (`src/autobackup.ts`, `src/autostore.ts`) : une fois par 
 Les recettes et leurs versions font partie de la sauvegarde (`recipes`, `recipeVersions`, facultatifs : format toujours en version 1, les sauvegardes antérieures restent lisibles et une ancienne version de l'application ignore ces champs). L'import est en ajout seul ; la sauvegarde automatique se suspend aussi si l'application contient moins de versions de recette que la meilleure copie.
 
 Le stock et la liste de courses en font partie de la même façon (`ingredients`, `stockMoves`, `shopping`, facultatifs, format toujours en version 1) ; chaque mouvement doit désigner un ingrédient présent dans le fichier. La sauvegarde automatique se suspend aussi si l'application contient moins de mouvements de stock que la meilleure copie.
+### Échange avec Training Lab (phase 5)
+Export JSON distinct de la sauvegarde (`src/exchange.ts`, format `fermentation-lab-training-lab`, version 1) : lots et volumes rendus disponibles (prélèvements d'un fût, fins de lot), en mL et jours locaux. Aucune quantité bue, aucune calorie, aucun glucide. Détail : `echange-training-lab.md`.
+
 ### Fiche de production en Markdown (phase 5)
 Export d'un lot en texte (`src/lotMarkdown.ts`, fichier `fiche-<nom>-<AAAA-MM-JJ>.md`), lecture seule : rien ne se réimporte depuis ce fichier, la sauvegarde JSON reste la seule source de restauration.
 - **En-tête YAML** (entre deux lignes `---`, lu par les applications de notes) : `fiche: "fermentation-lab/lot"`, `version: 1` (numéro du format de la fiche, augmenté si un champ change de sens), `lot`, `culture` (`kombucha`, `kefir`, `yogurt`), `demarre`, `termine` (si fini), `etat`, `rate: true` (si raté), `recette` et `recette_version` (si le lot vient d'une recette), `genere`. Dates en ISO 8601 UTC ; textes entre guillemets doubles.

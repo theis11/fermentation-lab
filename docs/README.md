@@ -15,6 +15,9 @@ Données locales, aucun serveur, aucun compte, aucune IA à l'exécution.
 - `performance.md` : jeu de 200 lots et mesures.
 - `../CHANGELOG.md` : journal des versions.
 
+## Échange (phase 5)
+- `echange-training-lab.md` : format JSON versionné exporté pour Training Lab (hydratation, nutrition), avec schéma et exemple.
+
 ## Stack (déjà en place sur la branche phase-0)
 React 19, TypeScript, Vite, Lucide, Capacitor 8, `@capacitor/local-notifications`. JDK 21, Android SDK 36, Node 24.
 APK de debug produit par `.github/workflows/android.yml` ; APK signé par `.github/workflows/release.yml` (lancement manuel).

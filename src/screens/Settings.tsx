@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Download, FileSpreadsheet, RotateCcw, Save, Upload } from 'lucide-react'
+import { ArrowRightLeft, Bell, Download, FileSpreadsheet, RotateCcw, Save, Upload } from 'lucide-react'
 import { fmtDate } from '../format.ts'
 import { ADVANCE_CHOICES, Q10_CHOICES } from '../settings.ts'
 import { exactAlarmState, openExactAlarmSetting, requestPermission, scheduleTest, type PermState } from '../notify.ts'
@@ -11,6 +11,7 @@ const THEMES: [ThemeChoice, string][] = [['system', 'Système'], ['light', 'Clai
 export interface BackupActions {
   exportJson: () => Promise<string>
   exportCsv: () => Promise<string>
+  exportTrainingLab: () => Promise<string>
   importFile: (text: string) => Promise<string>
 }
 
@@ -36,6 +37,10 @@ export function Settings({ settings, perm, onPerm, onChange, backup, auto, autoA
   const [backupMsg, setBackupMsg] = useState<{ text: string; error: boolean } | null>(null)
   async function runBackup(fn: () => Promise<string>) {
     try { setBackupMsg({ text: await fn(), error: false }) } catch (e) { setBackupMsg({ text: e instanceof Error ? e.message : String(e), error: true }) }
+  }
+  const [exchangeMsg, setExchangeMsg] = useState<{ text: string; error: boolean } | null>(null)
+  async function runExchange() {
+    try { setExchangeMsg({ text: await backup.exportTrainingLab(), error: false }) } catch (e) { setExchangeMsg({ text: e instanceof Error ? e.message : String(e), error: true }) }
   }
   async function onFile(f: File | undefined) {
     if (!f) return
@@ -110,6 +115,14 @@ export function Settings({ settings, perm, onPerm, onChange, backup, auto, autoA
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json,text/plain" hidden aria-label="Fichier de sauvegarde" onChange={e => onFile(e.target.files?.[0])} />
         {backupMsg && <p className={backupMsg.error ? 'warn' : 'meta'} role={backupMsg.error ? 'alert' : 'status'} style={{ marginTop: 10 }}>{backupMsg.text}</p>}
+      </div>
+      <div className="card">
+        <h2>Échange avec Training Lab</h2>
+        <p>Fichier JSON pour Training Lab : tes lots et les volumes rendus disponibles (prélèvements, fins de lot), datés. Il ne dit pas ce que tu as bu et ne donne ni calories ni sucre restant : le sucre indiqué est celui ajouté au départ.</p>
+        <div className="btns">
+          <button onClick={() => runExchange()}><ArrowRightLeft size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Exporter pour Training Lab</button>
+        </div>
+        {exchangeMsg && <p className={exchangeMsg.error ? 'warn' : 'meta'} role={exchangeMsg.error ? 'alert' : 'status'} style={{ marginTop: 10 }}>{exchangeMsg.text}</p>}
       </div>
       <div className="card">
         <h2>Sauvegarde automatique</h2>
