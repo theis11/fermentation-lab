@@ -16,6 +16,7 @@ import { AddMeasure } from './screens/AddMeasure.tsx'
 import { Settings, type BackupActions } from './screens/Settings.tsx'
 import { Compare } from './screens/Compare.tsx'
 import { Failed } from './screens/Failed.tsx'
+import { Calendar } from './screens/Calendar.tsx'
 import { suggestDuration } from './suggest.ts'
 import { Hotel } from './screens/Hotel.tsx'
 import { CultureDetail } from './screens/CultureDetail.tsx'
@@ -23,7 +24,7 @@ import type { CultureEvent, CultureStock, Lot, LotEvent, Photo, Settings as S, S
 import { checkImageFile, makeImages } from './photos.ts'
 
 type Tab = 'today' | 'lots' | 'science' | 'settings'
-type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab } | { name: 'hotel'; from: Tab } | { name: 'failed'; from: Tab } | { name: 'culture'; cultureId: string; from: Tab }
+type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab } | { name: 'hotel'; from: Tab } | { name: 'failed'; from: Tab } | { name: 'calendar'; from: Tab } | { name: 'culture'; cultureId: string; from: Tab }
 
 const uid = () => crypto.randomUUID()
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -286,7 +287,8 @@ export function App() {
         onEvent={e => stockEvent(c.id, e)} onUpdate={updateStock} />
     )
   }
-  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} covers={covers} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} onFailed={() => go({ name: 'failed', from: 'lots' })} />
+  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} covers={covers} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} onFailed={() => go({ name: 'failed', from: 'lots' })} onCalendar={() => go({ name: 'calendar', from: 'lots' })} />
+  else if (view.name === 'calendar') content = <Calendar lots={lots} events={events} stocks={stocks} stockEvents={stockEvents} now={now} back={() => go({ name: view.from })} openLot={id => go({ name: 'detail', id, from: 'lots' })} openStock={id => go({ name: 'culture', cultureId: id, from: 'lots' })} />
   else if (view.name === 'failed') content = <Failed lots={lots} back={() => go({ name: view.from })} open={id => go({ name: 'detail', id, from: 'lots' })} />
   else if (view.name === 'compare') content = <Compare lots={view.ids.map(id => lots.find(l => l.id === id)).filter((l): l is Lot => !!l)} events={byLot} back={() => go({ name: view.from })} />
   else if (view.name === 'science') content = <><div className="head"><h1>Science</h1></div><Empty icon={<BookOpen size={40} />}>La bibliothèque de références arrive dans une prochaine version.</Empty></>

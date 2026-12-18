@@ -164,3 +164,14 @@ body { padding-bottom: 0; }
 .viewer img { max-width: 100%; max-height: calc(100dvh - 80px); border-radius: 12px; }
 .viewer-bar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: .85rem; }
 .viewer-bar span { flex: 1; }
+
+/* ---- phase 2 : calendrier ---- */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+.cal-h { text-align: center; color: var(--muted); font-size: .7rem; font-weight: 600; }
+.cal-d { aspect-ratio: 1; padding: 4px 0; margin: 0 !important; border-radius: 10px; background: none !important; color: var(--text) !important; font-weight: 500; font-size: .85rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 1px solid transparent; }
+.cal-d.out { color: var(--muted) !important; opacity: .5; }
+.cal-d.today { border-color: var(--border); }
+.cal-d.on { background: var(--surface-2) !important; border-color: var(--kombucha); }
+.cal-d .dots { display: flex; gap: 2px; height: 5px; }
+.cal-d .dots i { width: 5px; height: 5px; border-radius: 99px; }
+.kind { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 8px; vertical-align: 1px; }
