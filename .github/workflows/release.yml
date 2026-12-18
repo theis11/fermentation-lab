@@ -1,0 +1,106 @@
+name: Release signée (manuelle)
+# Lancement à la main : onglet Actions › « Release signée (manuelle) » › Run workflow.
+# La clé de signature vient des secrets du dépôt ; elle n'est jamais écrite dans le dépôt ni dans les journaux.
+on:
+  workflow_dispatch:
+    inputs:
+      brouillon:
+        description: Créer aussi un brouillon de release GitHub avec l'APK
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      FL_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      FL_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      FL_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Vérifier que les secrets de signature existent
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          missing=""
+          [ -n "$KEYSTORE_B64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$FL_KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$FL_KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+          [ -n "$FL_KEY_PASSWORD" ] || missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets manquants :$missing (Settings › Secrets and variables › Actions). Voir docs/installation.md."
+            exit 1
+          fi
+          # Le contexte runner n'est pas disponible au niveau du job : chemin fixé ici pour les étapes suivantes.
+          echo "FL_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - run: npm ci
+      - run: npm test
+      - run: npm run sync
+      - name: Décoder la clé dans un fichier temporaire
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$FL_KEYSTORE_PATH"
+      - name: Construire l'APK signé
+        run: ./gradlew assembleRelease
+        working-directory: android
+      - name: Vérifier la signature et nommer l'APK
+        id: apk
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          OUT="fermentation-lab-$VERSION.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$OUT"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$OUT" | tee signature.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" signature.txt
+          sha256sum "$OUT" > "$OUT.sha256"
+          {
+            echo "### APK signé : $OUT"
+            echo '```'
+            grep -E "Signer #1 certificate (DN|SHA-256)" signature.txt
+            cat "$OUT.sha256"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+      - name: Effacer la clé du runner
+        if: always()
+        run: rm -f "$FL_KEYSTORE_PATH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fermentation-lab-${{ steps.apk.outputs.version }}
+          path: |
+            ${{ steps.apk.outputs.file }}
+            ${{ steps.apk.outputs.file }}.sha256
+          if-no-files-found: error
+      - name: Brouillon de release GitHub
+        if: inputs.brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.apk.outputs.version }}
+          FILE: ${{ steps.apk.outputs.file }}
+        run: |
+          awk -v v="$VERSION" '$0 ~ "^## "v" " {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "$FILE" "$FILE.sha256" --clobber
+          else
+            gh release create "v$VERSION" "$FILE" "$FILE.sha256" --draft --target "$GITHUB_SHA" \
+              --title "Fermentation Lab $VERSION" --notes-file notes.md
+          fi
