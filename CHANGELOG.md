@@ -1,0 +1,34 @@
+# Journal des versions
+
+Format : une section par version, la plus récente en haut. Le numéro suit `package.json` (majeur.mineur.correctif) ; Android exige qu'il augmente à chaque mise à jour.
+
+## 1.0.0 (2026-12-18)
+
+Première version signée, installable et mise à jour par-dessus elle-même sans perte de données.
+
+### Ajouté
+- **Sauvegarde automatique quotidienne** : à l'ouverture, une copie de toutes les données (sans les photos) est écrite en alternance dans deux fichiers numérotés. Une écriture interrompue laisse l'autre fichier intact ; une application vidée (après réinstallation) n'écrase jamais une sauvegarde plus complète. Réglages › Sauvegarde automatique : sauvegarder maintenant, restaurer la dernière.
+- **Fiche PDF d'un lot** : résumé, paramètres, courbe pH et température, mesures, journal, six dernières photos, mention « pas un avis médical ». Bouton « Exporter la fiche en PDF » dans le détail d'un lot.
+- **Icône** (bocal) adaptative, avec couche monochrome pour les icônes thématiques d'Android 13 et plus, et **écran de lancement** sombre.
+- Script `scripts/seed.mjs` : jeu de test de 200 lots pour mesurer les performances.
+
+### Amélioré
+- **Accessibilité** : contrastes du thème clair conformes WCAG AA (4,5:1) ; la taille de police choisie dans Android s'applique à l'application (jusqu'à 200 %) ; TalkBack sur Aujourd'hui, Détail et Nouveau lot (titre annoncé à chaque écran, courbe décrite en clair, avancement des lots lu, alerte « trop fermenté » utilisable).
+- **Démarrage** plus léger : l'onglet Science et le générateur PDF se chargent à la demande.
+- Textes relus : noms par défaut en « n° 1 » au lieu de « #1 », quelques formulations.
+
+### Technique
+- APK release signé par un workflow GitHub manuel ; la clé vient des secrets du dépôt (`docs/signature.md`).
+- Version et numéro de version Android tirés de `package.json`.
+
+### À savoir
+- Passer de l'APK de test (phases 1 à 3) à cette version signée impose **une désinstallation** : voir `docs/installation.md`, section « Passer de l'APK de test à la version signée ». Les photos ne font pas partie des sauvegardes.
+
+## Versions de test (non signées)
+
+Les APK de debug des phases 0 à 3 n'avaient pas de numéro de version public (versionCode 1) :
+
+- **Phase 3** : onglet Science (14 références, filtres, fiches), guide pH par culture, calculateurs d'ingrédients et de seconde fermentation, fiches pratiques hors ligne.
+- **Phase 2** : courbes, estimation de fin selon la température, comparaison de lots, durée suggérée, kéfir continu, hôtel de cultures, archive des ratés, saisie rapide, calendrier, photos, export et import JSON, export CSV, alerte « trop fermenté ».
+- **Phase 1** : lots, statuts, journal de mesures, rappels datés avec actions « Fait » et « Reporter », écrans Aujourd'hui, Lots, Nouveau lot, Détail, thème clair et sombre.
+- **Phase 0** : socle Capacitor, thème, notification de test.

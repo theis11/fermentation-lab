@@ -23,6 +23,22 @@ jobs:
       - run: npm run sync
       - run: ./gradlew assembleDebug
         working-directory: android
+      # Même chemin que le workflow de release, avec une clé jetable créée sur le runner :
+      # prouve que la configuration de signature fonctionne sans jamais toucher à la vraie clé.
+      - name: Vérifier la signature release (clé jetable)
+        working-directory: android
+        env:
+          FL_KEYSTORE_PATH: ${{ runner.temp }}/jetable.jks
+          FL_KEYSTORE_PASSWORD: jetable-ci
+          FL_KEY_ALIAS: jetable
+          FL_KEY_PASSWORD: jetable-ci
+        run: |
+          keytool -genkeypair -keystore "$FL_KEYSTORE_PATH" -storetype PKCS12 -storepass "$FL_KEYSTORE_PASSWORD" \
+            -alias "$FL_KEY_ALIAS" -keypass "$FL_KEY_PASSWORD" -keyalg RSA -keysize 2048 -validity 1 -dname "CN=CI jetable"
+          ./gradlew assembleRelease
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "^package:"
+          rm -f "$FL_KEYSTORE_PATH"
       - uses: actions/upload-artifact@v4
         with:
           name: fermentation-lab-debug

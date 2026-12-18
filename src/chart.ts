@@ -47,3 +47,22 @@ export function path(points: Point[], sx: (x: number) => number, sy: (y: number)
 
 /** Fin de l'axe des jours : au moins `minDays`, arrondie au jour supérieur. */
 export const dayAxisMax = (xs: number[], minDays = 1) => Math.max(minDays, Math.ceil(Math.max(0, ...xs) + 1e-9))
+
+const frNum = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
+
+function serieText(label: string, pts: Point[], unit: string): string | null {
+  if (!pts.length) return null
+  const ys = pts.map((p) => p.y)
+  const last = pts.reduce((a, b) => (b.at >= a.at ? b : a)).y
+  const first = pts.reduce((a, b) => (b.at < a.at ? b : a)).y
+  const n = `${pts.length} mesure${pts.length > 1 ? 's' : ''}`
+  if (pts.length === 1) return `${label} : ${n}, ${frNum(last)}${unit}.`
+  const range = Math.min(...ys) === Math.max(...ys) ? `stable à ${frNum(last)}${unit}` : `de ${frNum(first)}${unit} au début à ${frNum(last)}${unit} en dernier (min ${frNum(Math.min(...ys))}, max ${frNum(Math.max(...ys))})`
+  return `${label} : ${n}, ${range}.`
+}
+
+/** Description parlée de la courbe pour TalkBack (le SVG seul n'est pas lisible). */
+export function chartSummary(ph: Point[], temp: Point[]): string {
+  const parts = [serieText('pH', ph, ''), serieText('Température', temp, ' °C')].filter(Boolean)
+  return parts.length ? `Courbe. ${parts.join(' ')}` : 'Courbe vide : aucune mesure.'
+}

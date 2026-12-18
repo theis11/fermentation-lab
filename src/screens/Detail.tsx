@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { FileText, Plus } from 'lucide-react'
 import { CULTURES } from '../profiles.ts'
 import { computeStatus, formatDuration, lastValue } from '../status.ts'
 import { fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../format.ts'
@@ -29,7 +29,7 @@ function describe(e: LotEvent): string {
   ].filter(Boolean).join(' · ')
 }
 
-export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, photoVersion, onAddPhoto, onDeletePhoto, onStage, onFail, onStartDate }: {
+export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, photoVersion, onAddPhoto, onDeletePhoto, onStage, onFail, onStartDate, onExportPdf }: {
   lot: Lot; events: LotEvent[]; now: number; q10: number; back: () => void
   onAddMeasure: () => void
   photoVersion: number
@@ -39,7 +39,14 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
   onStage: (to: Stage) => Promise<void>
   onFail: (reason: string, note: string) => Promise<void>
   onStartDate: (t: number) => Promise<string | null>
+  onExportPdf: () => Promise<string>
 }) {
+  const [pdfMsg, setPdfMsg] = useState<{ text: string; error: boolean } | null>(null)
+  const [pdfBusy, setPdfBusy] = useState(false)
+  async function exportPdf() {
+    setPdfBusy(true); setPdfMsg(null)
+    try { setPdfMsg({ text: await onExportPdf(), error: false }) } catch (e) { setPdfMsg({ text: `PDF non créé : ${e instanceof Error ? e.message : String(e)}`, error: true }) } finally { setPdfBusy(false) }
+  }
   const st = computeStatus(lot, events, now)
   // Trop fermenté : une fin « à venir » n'a plus de sens, l'estimation est masquée.
   const est = st.key === 'over' ? null : estimateEnd(lot, events, now, q10)
@@ -81,7 +88,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
     <>
       <Back onClick={back} />
       <div className="head"><div><h1 style={{ fontSize: '1.5rem' }}>{lot.name}</h1><p className="date">{c.label} · démarré le {fmtDate(lot.startedAt)}</p></div><span className={`pill ${st.tone}`}>{st.label}</span></div>
-      <div className="tiles">
+      <div className="tiles" role="group" aria-label="Dernières valeurs">
         <div className="tile"><small>pH</small><b style={st.flags.length ? { color: 'var(--danger)' } : undefined}>{ph != null ? fmtNum(ph) : '—'}</b></div>
         <div className="tile"><small>Température</small><b>{fmtNum(temp ?? lot.tempC)} °C</b></div>
         <div className="tile"><small>{st.nextAt ? 'Prochain palier' : 'Durée'}</small><b>{st.nextAt ? formatDuration((st.nextAt - now) / 3_600_000) : formatDuration(st.elapsedH)}</b></div>
@@ -139,8 +146,10 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
 
       <div className="btns">
         {next && <button onClick={() => onStage(next.to)}>{next.label}</button>}
+        <button className="ghost" onClick={exportPdf} disabled={pdfBusy} aria-busy={pdfBusy}><FileText size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />{pdfBusy ? 'Création du PDF…' : 'Exporter la fiche en PDF'}</button>
         {!lot.archived && !failing && <button className="danger" onClick={() => setFailing(true)}>Marquer comme raté</button>}
       </div>
+      <p className={pdfMsg?.error ? 'warn' : 'meta'} role="status" style={{ marginTop: pdfMsg ? 8 : 0 }}>{pdfMsg?.text}</p>
       {failing && (
         <div className="confirm" style={{ marginTop: 12 }}>
           <h2 style={{ margin: '0 0 8px', fontSize: '1rem' }}>Lot raté</h2>
@@ -152,7 +161,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
           </label>
           <label className="field">Note<textarea rows={3} value={failNote} onChange={e => setFailNote(e.target.value)} placeholder="ce qui s’est passé, ce que tu changeras la prochaine fois…" /></label>
           {failErr && <p className="warn" role="alert">{failErr}</p>}
-          <p className="meta" style={{ marginBottom: 8 }}>Le lot sera archivé dans l’archive des ratés. Dans le doute (moisissure, odeur), ne pas consommer.</p>
+          <p className="meta" style={{ marginBottom: 8 }}>Le lot rejoindra l’archive des lots ratés. Dans le doute (moisissure, odeur), ne pas consommer.</p>
           <div className="btns">
             <button className="danger" onClick={async () => { if (!reason) return setFailErr('Choisis une raison.'); await onFail(reason, failNote) }}>Archiver comme raté</button>
             <button onClick={() => { setFailing(false); setFailErr('') }}>Annuler</button>

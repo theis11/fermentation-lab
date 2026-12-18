@@ -28,17 +28,19 @@ export function Today({ lots, events, now, open, onNew, covers, stocks, stockEve
         <>
           <p className="meta">{active.length} lot{active.length > 1 ? 's' : ''} actif{active.length > 1 ? 's' : ''}{toCheck ? ` · ${toCheck} à contrôler` : ''}</p>
           {over.map(a => (
-            <button key={'over' + a.lot.id} className="banner" role="alert" onClick={() => open(a.lot.id)} style={{ width: '100%', textAlign: 'left', fontWeight: 400 }}>
-              <span className="grow"><b>{a.lot.name} : trop fermenté.</b> Dernier pH sous {String(a.lot.profile.phTooAcid).replace('.', ',')}. Produit très acide : à arrêter ou à goûter avec prudence.</span>
-            </button>
+            <div key={'over' + a.lot.id} role="alert">
+              <button className="banner" onClick={() => open(a.lot.id)} style={{ width: '100%', textAlign: 'left', fontWeight: 400 }}>
+                <span className="grow"><b>{a.lot.name} : trop fermenté.</b> Dernier pH sous {String(a.lot.profile.phTooAcid).replace('.', ',')}. Produit très acide : à arrêter ou à goûter avec prudence.</span>
+              </button>
+            </div>
           ))}
-          <div className="section">À faire maintenant</div>
+          <h2 className="section">À faire maintenant</h2>
           {active.map(a => <LotCard key={a.lot.id} lot={a.lot} events={events.get(a.lot.id) ?? []} now={now} cover={covers.get(a.lot.id)} onOpen={() => open(a.lot.id)} />)}
         </>
       )}
-      <button className="section section-link" onClick={openHotel}>
-        <span>Hôtel de cultures{activeStocks.length ? ` · ${activeStocks.length}` : ''}{hungry.length ? ` · ${hungry.length} à nourrir` : ''}</span><ChevronRight size={16} />
-      </button>
+      <h2 className="section section-h"><button className="section section-link" onClick={openHotel}>
+        <span>Hôtel de cultures{activeStocks.length ? ` · ${activeStocks.length}` : ''}{hungry.length ? ` · ${hungry.length} à nourrir` : ''}</span><ChevronRight size={16} aria-hidden="true" />
+      </button></h2>
       {hungry.map(s => <StockCard key={s.id} c={s} events={stockEvents} now={now} onOpen={() => openStock(s.id)} />)}
       {activeStocks.length === 0 && <p className="meta">Aucune culture enregistrée. Ajoute ton SCOBY ou tes grains pour un rappel de nourrissage.</p>}
     </>

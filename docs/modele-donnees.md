@@ -26,4 +26,6 @@ Kombucha : après la durée minimale de première fermentation, un pH au-dessus 
 
 ## Export et import
 JSON versionné `{format: "fermentation-lab", version: 1, ...}`. Export manuel vers le partage Android. Import avec validation de version. Écriture sûre : deux fichiers alternés avec numéro de séquence pour la sauvegarde automatique (phase 4).
+
+Sauvegarde automatique (`src/autobackup.ts`, `src/autostore.ts`) : une fois par jour local, le même format JSON plus un champ `seq` est écrit dans `fermentation-lab-auto-a.json` ou `-b.json`, jamais dans le fichier qui porte la dernière copie lisible, puis relu pour vérification. La meilleure copie est celle au `seq` le plus haut qui se lit sans erreur. Si l'application contient moins de lots, d'événements ou de cultures que cette copie, l'écriture quotidienne est suspendue (protection après réinstallation). Emplacement : `Documents/FermentationLab` si le téléphone l'autorise, sinon le stockage interne de l'application. Les photos ne sont pas sauvegardées. Un fichier automatique s'importe aussi à la main (le champ `seq` est ignoré).
 Échange avec Training Lab : JSON séparé, versionné, importé comme saisies nutritionnelles manuelles (phase 5, après accord sur le lot côté Training Lab).

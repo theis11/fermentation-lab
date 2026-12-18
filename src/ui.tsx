@@ -35,7 +35,7 @@ export function ExtLink({ href, children }: { href: string; children: ReactNode 
 }
 
 export function Back({ onClick }: { onClick: () => void }) {
-  return <button className="back" onClick={onClick}><ChevronLeft size={20} />Retour</button>
+  return <button className="back" onClick={onClick}><ChevronLeft size={20} aria-hidden="true" />Retour</button>
 }
 
 export function Empty({ icon, children, action }: { icon?: ReactNode; children: ReactNode; action?: ReactNode }) {
@@ -56,11 +56,12 @@ export function LotCard({ lot, events, now, onOpen, cover }: { lot: Lot; events:
   return (
     <button className="card lot" onClick={onOpen}>
       <div className="row">
-        {cover ? <Cover photo={cover} /> : <span className="dot" style={{ background: c.color }} />}
+        {cover ? <Cover photo={cover} /> : <span className="dot" aria-hidden="true" style={{ background: c.color }} />}
         <div className="grow"><div className="t">{lot.name}</div><div className="s">{c.label} · {lot.archived ? `${new Date(lot.endedAt ?? lot.startedAt).toLocaleDateString('fr-FR')}` : formatDuration(st.elapsedH)}</div></div>
         <span className={`pill ${st.tone}`}>{st.label}</span>
       </div>
-      {!lot.archived && <div className="track"><i style={{ width: `${Math.round(st.progress * 100)}%`, background: c.color }} /></div>}
+      {!lot.archived && <div className="track" aria-hidden="true"><i style={{ width: `${Math.round(st.progress * 100)}%`, background: c.color }} /></div>}
+      {!lot.archived && <span className="sr-only">Avancement {Math.round(st.progress * 100)} %.</span>}
       <div className="meta">{meta}</div>
       {!lot.archived && st.flags.includes('ph-high') && <div className="warn">pH au-dessus du seuil : produit peut-être pas assez acide.</div>}
       {!lot.archived && st.flags.includes('too-acid') && <div className="warn">pH très bas : produit très acide.</div>}

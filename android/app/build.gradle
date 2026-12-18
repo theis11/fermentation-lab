@@ -1,5 +1,15 @@
 apply plugin: 'com.android.application'
 
+// Version : lue dans package.json (source unique). versionCode = majeur × 10000 + mineur × 100 + correctif,
+// toujours croissant pour qu'Android accepte la mise à jour par-dessus l'installation existante.
+def pkgVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def versionParts = pkgVersion.tokenize('.-')
+def appVersionCode = (versionParts[0] as int) * 10000 + (versionParts[1] as int) * 100 + (versionParts[2] as int)
+
+// Signature de la version publiée : la clé n'est JAMAIS dans le dépôt. Le workflow de release la décode
+// depuis les secrets GitHub dans un fichier temporaire et passe son chemin et ses mots de passe ici.
+def releaseKeystore = System.getenv('FL_KEYSTORE_PATH')
+
 android {
     namespace = "app.fermentationlab.mobile"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +17,8 @@ android {
         applicationId "app.fermentationlab.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName pkgVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +26,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv('FL_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('FL_KEY_ALIAS')
+                keyPassword System.getenv('FL_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            // Sans clé fournie, l'APK release reste non signé (inutilisable) : jamais de clé par défaut.
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

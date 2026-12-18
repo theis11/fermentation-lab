@@ -1,26 +1,29 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, DatabaseZap, FlaskConical, Home, SlidersHorizontal } from 'lucide-react'
 import { db } from './db.ts'
 import { changeStartDate, markFailed, moveToStage } from './lots.ts'
 import { DEFAULT_SETTINGS, resolveTheme } from './settings.ts'
 import { permissionState, requestPermission, setupActions, syncAllReminders, syncCultureReminders, syncLotReminders, type PermState } from './notify.ts'
 import { fmtDate } from './format.ts'
-import { backupFileName, buildBackup, measuresCsv, parseBackup, planImport } from './backup.ts'
-import { isShareCancel, shareTextFile } from './files.ts'
+import { backupFileName, buildBackup, measuresCsv, parseBackup, planImport, type BackupData } from './backup.ts'
+import { autoBackupIfDue, latest, readSlots, writeAutoBackup } from './autobackup.ts'
+import { autoLocation } from './autostore.ts'
+import { isShareCancel, shareBinaryFile, shareTextFile } from './files.ts'
 import { Empty, PermissionBanner } from './ui.tsx'
 import { Today } from './screens/Today.tsx'
 import { Lots } from './screens/Lots.tsx'
 import { NewLot } from './screens/NewLot.tsx'
 import { Detail } from './screens/Detail.tsx'
 import { AddMeasure } from './screens/AddMeasure.tsx'
-import { Settings, type BackupActions } from './screens/Settings.tsx'
+import { Settings, type AutoActions, type AutoInfo, type BackupActions } from './screens/Settings.tsx'
 import { Compare } from './screens/Compare.tsx'
 import { Failed } from './screens/Failed.tsx'
 import { Calendar } from './screens/Calendar.tsx'
 import { suggestDuration } from './suggest.ts'
 import { Hotel } from './screens/Hotel.tsx'
 import { CultureDetail } from './screens/CultureDetail.tsx'
-import { Science } from './screens/Science.tsx'
+// Chargés à la demande : ni l'onglet Science ni le générateur PDF ne ralentissent le démarrage.
+const Science = lazy(() => import('./screens/Science.tsx').then(m => ({ default: m.Science })))
 import type { CultureEvent, CultureStock, Lot, LotEvent, Photo, Settings as S, Stage } from './types.ts'
 import { checkImageFile, makeImages } from './photos.ts'
 
@@ -45,6 +48,7 @@ export function App() {
   const [now, setNow] = useState(Date.now())
   const [perm, setPerm] = useState<PermState>('web')
   const [toast, setToast] = useState('')
+  const [auto, setAuto] = useState<AutoInfo>({ location: '', survivesUninstall: false, last: null })
   const settingsRef = useRef(settings)
   settingsRef.current = settings
   const advance = () => settingsRef.current.reminderAdvanceH
@@ -194,23 +198,84 @@ export function App() {
       try { await shareTextFile(backupFileName(now, 'csv'), '\uFEFF' + measuresCsv(l, e), 'text/csv', 'Mesures Fermentation Lab') } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
       return `Export CSV prêt : ${n} mesure${n > 1 ? 's' : ''}.`
     },
-    async importFile(text) {
-      const data = parseBackup(text)
-      const [l, e, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().listCultures(), db().listCultureEvents()])
-      const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id), cultureIds: c.map(x => x.id), cultureEventIds: ce.map(x => x.id) })
-      await db().importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents)
-      // Installation vide : les réglages de la sauvegarde sont repris aussi.
-      if (l.length === 0) await db().putSettings(data.settings)
-      const fresh = await reload()
-      if (fresh) await syncAll().catch(() => {})
-      const skipped = plan.skippedLots ? ` ${plan.skippedLots} lot${plan.skippedLots > 1 ? 's' : ''} déjà présent${plan.skippedLots > 1 ? 's' : ''}, ignoré${plan.skippedLots > 1 ? 's' : ''}.` : ''
-      const hotel = plan.cultures.length ? `, ${plan.cultures.length} culture${plan.cultures.length > 1 ? 's' : ''}` : ''
-      return `Import réussi : ${plan.lots.length} lot${plan.lots.length > 1 ? 's' : ''}${hotel} et ${plan.events.length} événement${plan.events.length > 1 ? 's' : ''} ajoutés.${skipped}`
+    importFile: async text => applyImport(parseBackup(text)),
+  }
+
+  /** Import en ajout seul (fichier choisi ou sauvegarde automatique). */
+  async function applyImport(data: BackupData): Promise<string> {
+    const [l, e, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().listCultures(), db().listCultureEvents()])
+    const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id), cultureIds: c.map(x => x.id), cultureEventIds: ce.map(x => x.id) })
+    await db().importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents)
+    // Installation vide : les réglages de la sauvegarde sont repris aussi.
+    if (l.length === 0) await db().putSettings(data.settings)
+    const fresh = await reload()
+    if (fresh) await syncAll().catch(() => {})
+    const skipped = plan.skippedLots ? ` ${plan.skippedLots} lot${plan.skippedLots > 1 ? 's' : ''} déjà présent${plan.skippedLots > 1 ? 's' : ''}, ignoré${plan.skippedLots > 1 ? 's' : ''}.` : ''
+    const hotel = plan.cultures.length ? `, ${plan.cultures.length} culture${plan.cultures.length > 1 ? 's' : ''}` : ''
+    return `Import réussi : ${plan.lots.length} lot${plan.lots.length > 1 ? 's' : ''}${hotel} et ${plan.events.length} événement${plan.events.length > 1 ? 's' : ''} ajoutés.${skipped}`
+  }
+
+  /* ---- sauvegarde automatique quotidienne (deux fichiers alternés) ---- */
+  const loadAll = async (): Promise<BackupData> => {
+    const [l, e, st, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents()])
+    return { lots: l, events: e, settings: st, cultures: c, cultureEvents: ce }
+  }
+  const refreshAuto = useCallback(async (extra?: Partial<AutoInfo>) => {
+    try {
+      const loc = await autoLocation()
+      const best = latest(await readSlots(loc.store))
+      setAuto(a => ({ ...a, location: loc.label, survivesUninstall: loc.survivesUninstall, last: best ? { seq: best.seq, savedAt: best.savedAt, file: best.name, lots: best.lots } : null, ...extra }))
+    } catch (err) { setAuto(a => ({ ...a, error: errText(err) })) }
+  }, [])
+  const autoRunning = useRef(false)
+  const runAuto = useCallback(async (force = false) => {
+    if (autoRunning.current) return
+    autoRunning.current = true
+    try {
+      const loc = await autoLocation()
+      const r = force ? await writeAutoBackup(loc.store, await loadAll(), Date.now()) : await autoBackupIfDue(loc.store, loadAll, Date.now())
+      await refreshAuto({ error: undefined })
+      return r
+    } catch (err) {
+      setAuto(a => ({ ...a, error: errText(err) }))
+      throw err
+    } finally { autoRunning.current = false }
+  }, [refreshAuto])
+  const autoActions: AutoActions = {
+    async now() {
+      const r = await runAuto(true)
+      return r ? `Sauvegarde n° ${r.seq} écrite (${r.name}).` : 'Sauvegarde déjà en cours.'
+    },
+    async restore() {
+      const loc = await autoLocation()
+      const best = latest(await readSlots(loc.store))
+      if (!best) throw new Error(`Aucune sauvegarde automatique lisible (emplacement : ${loc.label}). Utilise « Importer une sauvegarde » et choisis le fichier fermentation-lab-auto-a.json ou -b.json.`)
+      const msg = `Sauvegarde n° ${best.seq} du ${fmtDate(Date.parse(best.savedAt))}. ${await applyImport(best.data)}`
+      await refreshAuto({ error: undefined })
+      return msg
     },
   }
+  // Au lancement, au retour dans l'application et toutes les heures : sauvegarde si la dernière date d'un autre jour.
+  useEffect(() => {
+    if (loading || loadError) return
+    const tick = () => { runAuto().catch(() => {}) }
+    tick()
+    const t = setInterval(tick, 3_600_000)
+    const onVis = () => { if (document.visibilityState === 'visible') tick() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis) }
+  }, [loading, loadError, runAuto])
 
   const tab: Tab = 'from' in view ? view.from : view.name
   const go = (v: View) => { setView(v); window.scrollTo(0, 0) }
+  // TalkBack : à chaque changement d'écran, le focus passe sur le titre (sinon il reste sur un bouton disparu).
+  const viewKey = view.name + ('id' in view ? `:${view.id}` : '')
+  const firstView = useRef(true)
+  useEffect(() => {
+    if (firstView.current) { firstView.current = false; return }
+    const h = document.querySelector<HTMLElement>('main h1')
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
+  }, [viewKey])
   const open = (id: string) => go({ name: 'detail', id, from: tab })
   const newLot = () => go({ name: 'new', from: tab })
   const current = 'id' in view ? lots.find(l => l.id === view.id) : undefined
@@ -260,6 +325,15 @@ export function App() {
         }}
         onStage={to => update(moveToStage(current, to, Date.now()), `Étape : ${STAGE_TEXT[to]}`)}
         onFail={(reason, note) => update(markFailed(current, Date.now(), reason, note), `Lot raté : ${reason}${note.trim() ? ` · ${note.trim()}` : ''}`, 'echec')}
+        onExportPdf={async () => {
+          const at = Date.now()
+          const thumbs = await db().listThumbs(current.id).catch(() => [] as Photo[])
+          const { lotPdf, MAX_PHOTOS, pdfFileName } = await import('./lotReport.ts')
+          const photos = await Promise.all(thumbs.slice(-MAX_PHOTOS).map(async t => ({ at: t.at, jpeg: new Uint8Array(await t.blob.arrayBuffer()) })))
+          const bytes = lotPdf({ lot: current, events: byLot.get(current.id) ?? [], photos, now: at, q10: settings.q10, fmt: fmtDate })
+          try { await shareBinaryFile(pdfFileName(current, at), bytes, 'application/pdf', `Fiche ${current.name}`) } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
+          return `Fiche PDF prête (${Math.max(1, Math.round(bytes.length / 1024))} Ko).`
+        }}
         onStartDate={async t => {
           try {
             const next = changeStartDate(current, t, Date.now())
@@ -292,8 +366,8 @@ export function App() {
   else if (view.name === 'calendar') content = <Calendar lots={lots} events={events} stocks={stocks} stockEvents={stockEvents} now={now} back={() => go({ name: view.from })} openLot={id => go({ name: 'detail', id, from: 'lots' })} openStock={id => go({ name: 'culture', cultureId: id, from: 'lots' })} />
   else if (view.name === 'failed') content = <Failed lots={lots} back={() => go({ name: view.from })} open={id => go({ name: 'detail', id, from: 'lots' })} />
   else if (view.name === 'compare') content = <Compare lots={view.ids.map(id => lots.find(l => l.id === id)).filter((l): l is Lot => !!l)} events={byLot} back={() => go({ name: view.from })} />
-  else if (view.name === 'science') content = <Science now={now} />
-  else content = <Settings settings={settings} perm={perm} onPerm={setPerm} onChange={saveSettings} backup={backup} />
+  else if (view.name === 'science') content = <Suspense fallback={<p className="meta" role="status">Chargement…</p>}><Science now={now} /></Suspense>
+  else content = <Settings settings={settings} perm={perm} onPerm={setPerm} onChange={saveSettings} backup={backup} auto={auto} autoActions={autoActions} />
 
   const showBanner = !loading && !loadError && view.name !== 'settings' && (view.name === 'today' || view.name === 'lots' || view.name === 'detail')
   return (

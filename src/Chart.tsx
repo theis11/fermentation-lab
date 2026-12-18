@@ -1,4 +1,4 @@
-import { dayAxisMax, domain, measureSeries, niceTicks, path, scaleX, scaleY, type Frame } from './chart.ts'
+import { chartSummary, dayAxisMax, domain, measureSeries, niceTicks, path, scaleX, scaleY, type Frame } from './chart.ts'
 import { CULTURES } from './profiles.ts'
 import type { Lot, LotEvent } from './types.ts'
 
@@ -34,7 +34,7 @@ export function LotChart({ lot, events, now }: { lot: Lot; events: LotEvent[]; n
 
   return (
     <figure className="chart">
-      <svg viewBox={`0 0 ${f.width} ${f.height}`} width="100%" role="img" aria-label={`Courbe du pH${temp.length ? ' et de la température' : ''}`}>
+      <svg viewBox={`0 0 ${f.width} ${f.height}`} width="100%" role="img" aria-label={chartSummary(ph, temp)}>
         {zoneTop != null && zoneTop > zoneBottom && <rect x={f.left} y={sy(zoneTop)} width={right - f.left} height={sy(zoneBottom) - sy(zoneTop)} fill="var(--ok)" opacity=".13" />}
         {niceTicks(phDom[0], phDom[1], 4).map(v => (
           <g key={'p' + v}>

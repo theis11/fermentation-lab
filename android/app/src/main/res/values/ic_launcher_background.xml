@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- Fond de l'icône et de l'écran de lancement : couleur de fond du thème sombre (bg). -->
+    <color name="ic_launcher_background">#14110D</color>
+    <color name="splash_background">#14110D</color>
 </resources>

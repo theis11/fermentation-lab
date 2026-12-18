@@ -12,11 +12,11 @@ Interface chaude et sobre, inspirée du thé, du lait et de la cuisine : fond br
 | border | #3a3025 | #e2d8c6 | contours |
 | text | #f3ece0 | #231d14 | texte principal |
 | muted | #a89c88 | #6f6454 | texte secondaire |
-| kombucha | #c98a2b | #b0741a | accent kombucha, action principale |
-| kefir | #6c8ebf | #4f72a6 | accent kéfir |
-| yogurt | #5fa88b | #3f8a6c | accent yaourt |
-| danger | #d9645a | #c24a40 | retard, seuil dépassé |
-| ok | #7fb069 | #5a9446 | estimation, état sain |
+| kombucha | #c98a2b | #8f5e15 | accent kombucha, action principale |
+| kefir | #6c8ebf | #496a9a | accent kéfir |
+| yogurt | #5fa88b | #35745b | accent yaourt |
+| danger | #db6a61 | #b2443b | retard, seuil dépassé |
+| ok | #7fb069 | #467337 | estimation, état sain |
 | on-accent | #1a1208 | #ffffff | texte sur bouton d'accent |
 
 Dans Figma, seul le thème sombre est en variables (le forfait gratuit limite à un mode). Le thème clair est défini ici : implémenter en variables CSS, avec `prefers-color-scheme` et un réglage manuel.
