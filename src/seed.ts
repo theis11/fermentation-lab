@@ -9,7 +9,7 @@ const H = 3_600_000
 const CULTURES: Culture[] = ['kombucha', 'kefir', 'yogurt']
 const NAMES: Record<Culture, string[]> = {
   kombucha: ['Kombucha thé noir', 'Kombucha gingembre', 'Kombucha hibiscus', 'Kombucha thé vert'],
-  kefir: ['Kéfir entier', 'Kéfir demi-écrémé', 'Kéfir chèvre'],
+  kefir: ['Kéfir entier', 'Kéfir demi-écrémé', 'Kéfir au lait de chèvre'],
   yogurt: ['Yaourt nature', 'Yaourt grec', 'Yaourt vanille'],
 }
 

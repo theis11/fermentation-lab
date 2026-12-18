@@ -161,7 +161,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
           </label>
           <label className="field">Note<textarea rows={3} value={failNote} onChange={e => setFailNote(e.target.value)} placeholder="ce qui s’est passé, ce que tu changeras la prochaine fois…" /></label>
           {failErr && <p className="warn" role="alert">{failErr}</p>}
-          <p className="meta" style={{ marginBottom: 8 }}>Le lot sera archivé dans l’archive des ratés. Dans le doute (moisissure, odeur), ne pas consommer.</p>
+          <p className="meta" style={{ marginBottom: 8 }}>Le lot rejoindra l’archive des lots ratés. Dans le doute (moisissure, odeur), ne pas consommer.</p>
           <div className="btns">
             <button className="danger" onClick={async () => { if (!reason) return setFailErr('Choisis une raison.'); await onFail(reason, failNote) }}>Archiver comme raté</button>
             <button onClick={() => { setFailing(false); setFailErr('') }}>Annuler</button>

@@ -54,7 +54,7 @@ export function Hotel({ stocks, events, now, back, open, onCreate }: {
     setErr('')
     const n = stocks.filter(s => s.type === type).length + 1
     await onCreate({
-      id: crypto.randomUUID(), type, name: name.trim() || `${STOCK_LABEL[type]} #${n}`, createdAt: Date.now(),
+      id: crypto.randomUUID(), type, name: name.trim() || `${STOCK_LABEL[type]} n° ${n}`, createdAt: Date.now(),
       ...(origin.trim() ? { origin: origin.trim() } : {}),
       feedEveryDays: days ?? DEFAULT_FEED_DAYS[type],
     }, w)
@@ -74,7 +74,7 @@ export function Hotel({ stocks, events, now, back, open, onCreate }: {
           <div className="seg" role="radiogroup" aria-label="Type" style={{ marginBottom: 12 }}>
             {(Object.keys(STOCK_LABEL) as StockType[]).map(k => <button key={k} role="radio" aria-checked={type === k} className={type === k ? 'on' : ''} onClick={() => setType(k)}>{STOCK_LABEL[k]}</button>)}
           </div>
-          <label className="field">Nom<input value={name} onChange={e => setName(e.target.value)} placeholder={`${STOCK_LABEL[type]} #${stocks.filter(s => s.type === type).length + 1}`} /></label>
+          <label className="field">Nom<input value={name} onChange={e => setName(e.target.value)} placeholder={`${STOCK_LABEL[type]} n° ${stocks.filter(s => s.type === type).length + 1}`} /></label>
           <label className="field">Origine<input value={origin} onChange={e => setOrigin(e.target.value)} placeholder="don, achat, lot précédent…" /></label>
           <div className="two">
             <label className="field">Nourrir tous les (jours)<input inputMode="numeric" value={every} onChange={e => setEvery(e.target.value)} placeholder={String(DEFAULT_FEED_DAYS[type])} /></label>

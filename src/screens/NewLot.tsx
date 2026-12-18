@@ -56,7 +56,7 @@ export function NewLot({ count, suggest, stocks, onCreate, onCancel }: { count: 
     if (hours != null && (hours < 1 || hours > 24)) errs.push('Durée d’incubation : entre 1 et 24 h.')
     setErrors(errs)
     if (errs.length) return
-    const lot = newLot({ id: crypto.randomUUID(), culture, name: name.trim() || `${c.label} #${count + 1}`, startedAt: Math.min(startedAt, now), tempC, params })
+    const lot = newLot({ id: crypto.randomUUID(), culture, name: name.trim() || `${c.label} n° ${count + 1}`, startedAt: Math.min(startedAt, now), tempC, params })
     // Yaourt : la durée saisie remplace la durée minimale du profil copié (valeur par défaut modifiable).
     if (hours != null) lot.profile = { ...lot.profile, minHours: hours, maxHours: Math.max(hours + 2, lot.profile.maxHours) }
     else if (sug && useSuggestion) lot.profile = applySuggestion(lot.profile, sug)
@@ -84,7 +84,7 @@ export function NewLot({ count, suggest, stocks, onCreate, onCancel }: { count: 
           <label className="check-row"><input type="checkbox" checked={useSuggestion} onChange={e => setUseSuggestion(e.target.checked)} />Utiliser comme durée cible de ce lot</label>
         </div>
       )}
-      <label className="field">Nom<input value={name} onChange={e => setName(e.target.value)} placeholder={`${c.label} #${count + 1}`} /></label>
+      <label className="field">Nom<input value={name} onChange={e => setName(e.target.value)} placeholder={`${c.label} n° ${count + 1}`} /></label>
       {stocks.some(s => s.type === STOCK_FOR[culture] && !s.retired) && (
         <label className="field">{STOCK_LABEL[STOCK_FOR[culture]]} utilisé (hôtel)
           <select value={stockId} onChange={e => setStockId(e.target.value)}>

@@ -249,7 +249,7 @@ export function App() {
     async restore() {
       const loc = await autoLocation()
       const best = latest(await readSlots(loc.store))
-      if (!best) throw new Error(`Aucune sauvegarde automatique lisible dans ${loc.label}. Utilise « Importer une sauvegarde » et choisis le fichier fermentation-lab-auto-a.json ou -b.json.`)
+      if (!best) throw new Error(`Aucune sauvegarde automatique lisible (emplacement : ${loc.label}). Utilise « Importer une sauvegarde » et choisis le fichier fermentation-lab-auto-a.json ou -b.json.`)
       const msg = `Sauvegarde n° ${best.seq} du ${fmtDate(Date.parse(best.savedAt))}. ${await applyImport(best.data)}`
       await refreshAuto({ error: undefined })
       return msg
