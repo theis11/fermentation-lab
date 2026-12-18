@@ -188,3 +188,17 @@ button.ghost, button.ghost + button.ghost { background: var(--surface-2); color:
 .ref-meta dd { margin: 0; }
 .missing { color: var(--muted); font-style: italic; }
 a.ext { color: var(--kombucha); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+.sci-seg { margin: 0 0 12px; }
+.phbar { position: relative; height: 18px; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); margin-top: 10px; }
+.phbar i { position: absolute; top: 0; bottom: 0; }
+.phbar b { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: var(--text); }
+.phticks { position: relative; height: 18px; font-size: .7rem; color: var(--muted); }
+.phticks span { position: absolute; transform: translateX(-50%); top: 2px; }
+.phticks span:first-child { transform: none; } .phticks span:last-child { transform: translateX(-100%); }
+.phlegend { list-style: none; padding: 0; margin: 8px 0 0; font-size: .82rem; color: var(--muted); display: grid; gap: 6px; }
+.phlegend li { display: flex; gap: 8px; align-items: center; }
+.phlegend i { width: 14px; height: 14px; border-radius: 4px; flex: none; border: 1px solid var(--border); }
+.phlegend b { width: 3px; height: 14px; background: var(--text); flex: none; margin: 0 5px; }
+.points { margin: 4px 0 8px; padding-left: 18px; display: grid; gap: 10px; font-size: .9rem; }
+.points .srcs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; font-size: .78rem; }
+.card strong { color: var(--text); }

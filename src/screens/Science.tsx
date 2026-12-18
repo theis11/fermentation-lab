@@ -1,34 +1,35 @@
 import { useState } from 'react'
-import { BookOpen, ExternalLink, Info } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import {
-  REFERENCES, LIBRARY, THEMES, LEVELS, DISCLAIMER, filterReferences, countByTheme, citation, identifierText, fmtVerified,
+  REFERENCES, LIBRARY, THEMES, LEVELS, filterReferences, countByTheme, citation, identifierText, fmtVerified,
   needsReview, type Reference, type ThemeFilter, type LevelFilter, type Theme, type Level,
 } from '../science.ts'
-import { Back, Empty } from '../ui.tsx'
+import { Back, Disclaimer, Empty, ExtLink } from '../ui.tsx'
+import { PhGuide } from './PhGuide.tsx'
 
 const THEME_COLOR: Record<Theme, string> = {
   fermentes: 'var(--muted)', kombucha: 'var(--kombucha)', kefir: 'var(--kefir)', yaourt: 'var(--yogurt)',
 }
 
-/** Mention fixe, visible sur chaque page de l'onglet Science. */
-export function Disclaimer() {
-  return <p className="disclaimer" role="note"><Info size={16} aria-hidden="true" />{DISCLAIMER}</p>
-}
-
-/** Lien externe : sur Android, Capacitor ouvre toute adresse hors de l'application dans le navigateur du téléphone. */
-export function ExtLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return <a className="ext" href={href} target="_blank" rel="noopener noreferrer">{children}<ExternalLink size={14} aria-hidden="true" /></a>
-}
+const SECTIONS = { refs: 'Références', ph: 'Guide pH' } as const
+type Section = keyof typeof SECTIONS
 
 export function Science({ now }: { now: number }) {
+  const [section, setSection] = useState<Section>('refs')
   const [open, setOpen] = useState<string | null>(null)
   const ref = open ? REFERENCES.find(r => r.id === open) : undefined
   if (ref) return <RefSheet r={ref} now={now} back={() => { setOpen(null); window.scrollTo(0, 0) }} />
   return (
     <>
       <div className="head"><h1>Science</h1></div>
+      <div className="seg sci-seg" role="tablist" aria-label="Rubriques">
+        {(Object.keys(SECTIONS) as Section[]).map(k => (
+          <button key={k} role="tab" aria-selected={section === k} className={section === k ? 'on' : ''} onClick={() => setSection(k)}>{SECTIONS[k]}</button>
+        ))}
+      </div>
       <Disclaimer />
-      <References onOpen={id => { setOpen(id); window.scrollTo(0, 0) }} />
+      {section === 'refs' && <References onOpen={id => { setOpen(id); window.scrollTo(0, 0) }} />}
+      {section === 'ph' && <PhGuide />}
     </>
   )
 }

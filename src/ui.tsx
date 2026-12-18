@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BellOff, BellRing, ChevronLeft } from 'lucide-react'
+import { BellOff, BellRing, ChevronLeft, ExternalLink, Info } from 'lucide-react'
 import { CULTURES } from './profiles.ts'
 import { computeStatus, formatDuration, lastValue } from './status.ts'
 import { fmtNum } from './format.ts'
 import type { PermState } from './notify.ts'
 import type { Lot, LotEvent, Photo } from './types.ts'
+import { DISCLAIMER } from './science.ts'
 
 /** URL temporaire d'un Blob, libérée au démontage (pas de fuite mémoire dans les listes). */
 export function useBlobUrl(blob: Blob | undefined): string | undefined {
@@ -21,6 +22,16 @@ export function useBlobUrl(blob: Blob | undefined): string | undefined {
 function Cover({ photo }: { photo: Photo }) {
   const url = useBlobUrl(photo.blob)
   return <span className="cover">{url && <img src={url} alt="" width={photo.width} height={photo.height} loading="lazy" decoding="async" />}</span>
+}
+
+/** Mention fixe, visible sur chaque page de l'onglet Science. */
+export function Disclaimer() {
+  return <p className="disclaimer" role="note"><Info size={16} aria-hidden="true" />{DISCLAIMER}</p>
+}
+
+/** Lien externe : sur Android, Capacitor ouvre toute adresse hors de l'application dans le navigateur du téléphone. */
+export function ExtLink({ href, children }: { href: string; children: ReactNode }) {
+  return <a className="ext" href={href} target="_blank" rel="noopener noreferrer">{children}<ExternalLink size={14} aria-hidden="true" /></a>
 }
 
 export function Back({ onClick }: { onClick: () => void }) {
