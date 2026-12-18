@@ -1,15 +1,23 @@
 import { useState } from 'react'
-import { FlaskConical } from 'lucide-react'
+import { Check, ChartLine, FlaskConical, X } from 'lucide-react'
+import { canCompare, MAX_COMPARE, toggleSelection } from '../compare.ts'
 import { CULTURES } from '../profiles.ts'
 import { filterLots, type CultureFilter } from '../lots.ts'
 import { Empty, LotCard } from '../ui.tsx'
 import type { Culture, Lot, LotEvent } from '../types.ts'
 
-export function Lots({ lots, events, now, open, onNew }: { lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void }) {
+export function Lots({ lots, events, now, open, onNew, onCompare }: { lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void; onCompare: (ids: string[]) => void }) {
   const [filter, setFilter] = useState<CultureFilter>('all')
+  const [selecting, setSelecting] = useState(false)
+  const [sel, setSel] = useState<string[]>([])
   const { active, archived } = filterLots(lots, filter)
   const chips: [CultureFilter, string, string | undefined][] = [['all', 'Tous', undefined], ...(Object.keys(CULTURES) as Culture[]).map(k => [k, CULTURES[k].label, CULTURES[k].color] as [CultureFilter, string, string])]
-  const card = (l: Lot) => <LotCard key={l.id} lot={l} events={events.get(l.id) ?? []} now={now} onOpen={() => open(l.id)} />
+  const card = (l: Lot) => {
+    const c = <LotCard key={l.id} lot={l} events={events.get(l.id) ?? []} now={now} onOpen={() => (selecting ? setSel(s => toggleSelection(s, l.id)) : open(l.id))} />
+    if (!selecting) return c
+    const on = sel.includes(l.id)
+    return <div key={l.id} className={`selectable ${on ? 'on' : ''}`} aria-selected={on}>{c}<span className="check">{on && <Check size={14} />}</span></div>
+  }
 
   if (lots.length === 0) {
     return (
@@ -21,7 +29,15 @@ export function Lots({ lots, events, now, open, onNew }: { lots: Lot[]; events: 
   }
   return (
     <>
-      <div className="head"><h1>Lots</h1></div>
+      <div className="head">
+        <h1>Lots</h1>
+        <div className="head-actions">
+          {selecting
+            ? <button className="icon-btn" aria-label="Annuler la sélection" onClick={() => { setSelecting(false); setSel([]) }}><X size={20} /></button>
+            : <button className="icon-btn" aria-label="Comparer des lots" onClick={() => setSelecting(true)}><ChartLine size={20} /></button>}
+        </div>
+      </div>
+      {selecting && <p className="meta" style={{ marginTop: -8 }}>Choisis de 2 à {MAX_COMPARE} lots à comparer ({sel.length} sélectionné{sel.length > 1 ? 's' : ''}).</p>}
       <div className="chips" role="group" aria-label="Filtrer par culture">
         {chips.map(([k, label, color]) => (
           <button key={k} className={filter === k ? 'on' : ''} aria-pressed={filter === k} style={color ? { ['--c' as string]: color } : undefined} onClick={() => setFilter(k)}>{label}</button>
@@ -31,6 +47,7 @@ export function Lots({ lots, events, now, open, onNew }: { lots: Lot[]; events: 
       {active.length ? active.map(card) : <p className="meta">Aucun lot en cours{filter !== 'all' ? ' pour cette culture' : ''}.</p>}
       <div className="section">Archivés ({archived.length})</div>
       {archived.length ? archived.map(card) : <p className="meta">Les lots terminés ou ratés apparaîtront ici.</p>}
+      {selecting && <div className="sticky-bar"><button disabled={!canCompare(sel)} onClick={() => onCompare(sel)}>Comparer {sel.length >= 2 ? `ces ${sel.length} lots` : ''}</button></div>}
     </>
   )
 }

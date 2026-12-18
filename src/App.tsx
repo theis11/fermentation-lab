@@ -14,10 +14,11 @@ import { NewLot } from './screens/NewLot.tsx'
 import { Detail } from './screens/Detail.tsx'
 import { AddMeasure } from './screens/AddMeasure.tsx'
 import { Settings, type BackupActions } from './screens/Settings.tsx'
+import { Compare } from './screens/Compare.tsx'
 import type { Lot, LotEvent, Settings as S, Stage } from './types.ts'
 
 type Tab = 'today' | 'lots' | 'science' | 'settings'
-type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab }
+type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab }
 
 const uid = () => crypto.randomUUID()
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -209,7 +210,8 @@ export function App() {
     )
   } else if (view.name === 'new') content = <NewLot count={lots.length} onCreate={create} onCancel={() => go({ name: view.from })} />
   else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} />
-  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} />
+  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} />
+  else if (view.name === 'compare') content = <Compare lots={view.ids.map(id => lots.find(l => l.id === id)).filter((l): l is Lot => !!l)} events={byLot} back={() => go({ name: view.from })} />
   else if (view.name === 'science') content = <><div className="head"><h1>Science</h1></div><Empty icon={<BookOpen size={40} />}>La bibliothèque de références arrive dans une prochaine version.</Empty></>
   else content = <Settings settings={settings} perm={perm} onPerm={setPerm} onChange={saveSettings} backup={backup} />
 
