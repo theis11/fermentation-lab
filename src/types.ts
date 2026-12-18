@@ -46,6 +46,8 @@ export interface Lot {
   continuous?: boolean
   /** Fin de la première étape (enregistrée au passage à l'étape suivante). */
   f1EndedAt?: number
+  /** Culture de l'hôtel utilisée pour ce lot. */
+  cultureId?: string
 }
 
 export type EventType = 'demarrage' | 'mesure' | 'note' | 'photo' | 'etape' | 'nourrissage' | 'recolte' | 'echec'
@@ -72,4 +74,31 @@ export interface Settings {
   reminderAdvanceH: number
   /** Facteur Q10 de l'estimation de fin. */
   q10: number
+}
+
+/** Hôtel de cultures : SCOBY, grains de kéfir, ferment à yaourt. */
+export type StockType = 'scoby' | 'grains-kefir' | 'starter-yaourt'
+
+export interface CultureStock {
+  id: string
+  type: StockType
+  name: string
+  origin?: string
+  createdAt: number
+  notes?: string
+  /** Rappel de nourrissage tous les N jours ; absent : pas de rappel. */
+  feedEveryDays?: number
+  /** Culture retirée de l'hôtel (donnée, perdue…) : conservée pour l'historique. */
+  retired?: boolean
+}
+
+export type CultureEventType = 'creation' | 'nourrissage' | 'pesee' | 'note' | 'retrait'
+
+export interface CultureEvent {
+  id: string
+  cultureId: string
+  at: number
+  type: CultureEventType
+  weightG?: number
+  text?: string
 }

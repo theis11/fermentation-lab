@@ -9,8 +9,38 @@ const v1Lot = (id, extra = {}) => ({
   id, culture: 'kombucha', name: id, startedAt: 0, stage: 'f1', stageStartedAt: 0, tempC: 24, profile: PROFILES.kombucha, ...extra,
 })
 
-test('version courante de la base : 2', () => {
-  assert.equal(DB_VERSION, 2)
+test('version courante de la base : 3', () => {
+  assert.equal(DB_VERSION, 3)
+})
+
+test('migration v2 → v3 : hôtel de cultures ajouté, lots et réglages intacts', async () => {
+  const factory = new IDBFactory()
+  const v2 = createDb(factory, 'fl', 2)
+  const lot = migrateLotV1toV2(v1Lot('a', { volumeL: 2 }))
+  await v2.putLot(lot)
+  await v2.addEvent({ id: 'e1', lotId: 'a', at: 10, type: 'mesure', ph: 3.4 })
+  await v2.putSettings({ theme: 'dark', reminderAdvanceH: 3, q10: 2.5 })
+  await v2.close()
+  const v3 = createDb(factory, 'fl', 3)
+  assert.deepEqual(await v3.listLots(), [lot])
+  assert.equal((await v3.listEvents()).length, 1)
+  assert.equal((await v3.getSettings()).reminderAdvanceH, 3)
+  assert.deepEqual(await v3.listCultures(), [])
+  await v3.putCulture({ id: 'c', type: 'scoby', name: 'Mère', createdAt: 0 })
+  await v3.addCultureEvent({ id: 'ce', cultureId: 'c', at: 1, type: 'nourrissage' })
+  assert.equal((await v3.listCultureEvents()).length, 1)
+  await v3.close()
+})
+
+test('migration v1 → v3 en une fois', async () => {
+  const factory = new IDBFactory()
+  const v1 = createDb(factory, 'fl', 1)
+  await v1.putLot(v1Lot('a', { volumeL: 1 }))
+  await v1.close()
+  const v3 = createDb(factory, 'fl')
+  assert.deepEqual((await v3.listLots())[0].params, { volumeL: 1 })
+  assert.deepEqual(await v3.listCultures(), [])
+  await v3.close()
 })
 
 test('migration v1 → v2 : données conservées et complétées', async () => {

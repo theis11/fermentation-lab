@@ -1,9 +1,16 @@
-import { Plus, Sprout } from 'lucide-react'
+import { ChevronRight, Plus, Sprout } from 'lucide-react'
+import { feedStatus, sortStocks } from '../hotel.ts'
+import { StockCard } from './Hotel.tsx'
 import { computeStatus, sortByUrgency } from '../status.ts'
 import { Empty, LotCard } from '../ui.tsx'
-import type { Lot, LotEvent } from '../types.ts'
+import type { CultureEvent, CultureStock, Lot, LotEvent } from '../types.ts'
 
-export function Today({ lots, events, now, open, onNew }: { lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void }) {
+export function Today({ lots, events, now, open, onNew, stocks, stockEvents, openHotel, openStock }: {
+  lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void
+  stocks: CultureStock[]; stockEvents: CultureEvent[]; openHotel: () => void; openStock: (id: string) => void
+}) {
+  const activeStocks = stocks.filter(s => !s.retired)
+  const hungry = sortStocks(activeStocks, stockEvents, now).filter(s => feedStatus(s, stockEvents, now).late)
   const active = sortByUrgency(lots.filter(l => !l.archived).map(l => ({ lot: l, status: computeStatus(l, events.get(l.id) ?? [], now) })))
   const toCheck = active.filter(a => a.status.key === 'late' || a.status.key === 'ready').length
   return (
@@ -23,6 +30,11 @@ export function Today({ lots, events, now, open, onNew }: { lots: Lot[]; events:
           {active.map(a => <LotCard key={a.lot.id} lot={a.lot} events={events.get(a.lot.id) ?? []} now={now} onOpen={() => open(a.lot.id)} />)}
         </>
       )}
+      <button className="section section-link" onClick={openHotel}>
+        <span>Hôtel de cultures{activeStocks.length ? ` · ${activeStocks.length}` : ''}{hungry.length ? ` · ${hungry.length} à nourrir` : ''}</span><ChevronRight size={16} />
+      </button>
+      {hungry.map(s => <StockCard key={s.id} c={s} events={stockEvents} now={now} onOpen={() => openStock(s.id)} />)}
+      {activeStocks.length === 0 && <p className="meta">Aucune culture enregistrée. Ajoute ton SCOBY ou tes grains pour un rappel de nourrissage.</p>}
     </>
   )
 }

@@ -1,9 +1,9 @@
 # Modèle de données
 
-Stockage IndexedDB, base `fermentation-lab`, versionnée (migrations dans `src/migrations.ts` ; v1 : lots et journal ; v2 : réglages, `params` et `archived` des lots). Journal d'événements en ajout seul : l'état d'un lot est dérivé des événements et de l'heure.
+Stockage IndexedDB, base `fermentation-lab`, versionnée (migrations dans `src/migrations.ts` ; v1 : lots et journal ; v2 : réglages, `params` et `archived` des lots ; v3 : hôtel de cultures `cultures` et `cultureEvents`). Journal d'événements en ajout seul : l'état d'un lot est dérivé des événements et de l'heure.
 
 ## Entités
-- **Culture** : id, type (scoby, grains-kefir, starter-yaourt), nom, origine, créée le, notes.
+- **Culture** : id, type (scoby, grains-kefir, starter-yaourt), nom, origine, créée le, notes. Implémentée en phase 2 (`CultureStock`) avec l'intervalle de nourrissage et l'indicateur « retirée » ; son historique (création, nourrissage, pesée, note, retrait) est dans `cultureEvents`. Rappel de nourrissage : identifiant déterministe `culture:<id>:feed`.
 - **Lot** : id, culture (kombucha, kefir, yaourt), nom, démarré le, paramètres (volume, sucre, thé, poids du SCOBY, poids des grains, volume de lait, température prévue), profil copié au démarrage (durées cibles, seuils), cultureId, archivé.
 - **Événement** : id, lotId, date, type (demarrage, mesure, note, photo, etape, nourrissage, recolte, echec), données.
 - **Mesure** (données d'un événement) : pH, température, note de pellicule et poids du SCOBY (kombucha).

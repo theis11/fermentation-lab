@@ -5,12 +5,13 @@ import { fromLocalInput, toLocalInput } from '../format.ts'
 import { Back } from '../ui.tsx'
 import { applySuggestion, type Suggestion } from '../suggest.ts'
 import { formatDuration } from '../status.ts'
-import type { Culture, Lot, LotParams } from '../types.ts'
+import type { Culture, CultureStock, Lot, LotParams } from '../types.ts'
+import { STOCK_FOR, STOCK_LABEL } from '../hotel.ts'
 
 type Fields = 'temp' | 'vol' | 'scoby' | 'tea' | 'sugar' | 'grains' | 'milk' | 'hours'
 const LABELS: Record<Fields, string> = { temp: 'Température prévue', vol: 'Volume', scoby: 'Poids du SCOBY', tea: 'Thé', sugar: 'Sucre', grains: 'Grains', milk: 'Lait', hours: 'Durée d’incubation' }
 
-export function NewLot({ count, suggest, onCreate, onCancel }: { count: number; suggest: (c: Culture) => Suggestion | null; onCreate: (l: Lot) => Promise<void>; onCancel: () => void }) {
+export function NewLot({ count, suggest, stocks, onCreate, onCancel }: { count: number; suggest: (c: Culture) => Suggestion | null; stocks: CultureStock[]; onCreate: (l: Lot) => Promise<void>; onCancel: () => void }) {
   const [culture, setCulture] = useState<Culture>('kombucha')
   const [name, setName] = useState('')
   const [start, setStart] = useState(() => toLocalInput(Date.now()))
@@ -18,6 +19,7 @@ export function NewLot({ count, suggest, onCreate, onCancel }: { count: number; 
   const [pellicle, setPellicle] = useState('')
   const [useSuggestion, setUseSuggestion] = useState(false)
   const [continuous, setContinuous] = useState(false)
+  const [stockId, setStockId] = useState('')
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const c = CULTURES[culture]
@@ -59,6 +61,8 @@ export function NewLot({ count, suggest, onCreate, onCancel }: { count: number; 
     if (hours != null) lot.profile = { ...lot.profile, minHours: hours, maxHours: Math.max(hours + 2, lot.profile.maxHours) }
     else if (sug && useSuggestion) lot.profile = applySuggestion(lot.profile, sug)
     if (culture === 'kefir' && continuous) lot.continuous = true
+    const stock = stocks.find(s => s.id === stockId && s.type === STOCK_FOR[culture] && !s.retired)
+    if (stock) lot.cultureId = stock.id
     setBusy(true)
     try { await onCreate(lot) } finally { setBusy(false) }
   }
@@ -81,6 +85,14 @@ export function NewLot({ count, suggest, onCreate, onCancel }: { count: number; 
         </div>
       )}
       <label className="field">Nom<input value={name} onChange={e => setName(e.target.value)} placeholder={`${c.label} #${count + 1}`} /></label>
+      {stocks.some(s => s.type === STOCK_FOR[culture] && !s.retired) && (
+        <label className="field">{STOCK_LABEL[STOCK_FOR[culture]]} utilisé (hôtel)
+          <select value={stockId} onChange={e => setStockId(e.target.value)}>
+            <option value="">Aucun</option>
+            {stocks.filter(s => s.type === STOCK_FOR[culture] && !s.retired).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+      )}
       <label className="field">Démarrage<input type="datetime-local" value={start} max={toLocalInput(Date.now())} onChange={e => setStart(e.target.value)} /></label>
       <div className="two">
         <label className="field">Température prévue (°C)<input inputMode="decimal" value={f.temp} onChange={set('temp')} placeholder={String(c.defaultTempC)} /></label>

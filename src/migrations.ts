@@ -50,6 +50,11 @@ export const MIGRATIONS: Step[] = [
       cur.continue()
     }
   },
+  // version 3 : hôtel de cultures et son historique
+  db => {
+    db.createObjectStore('cultures', { keyPath: 'id' })
+    db.createObjectStore('cultureEvents', { keyPath: 'id' }).createIndex('cultureId', 'cultureId')
+  },
 ]
 
 export const DB_VERSION = MIGRATIONS.length

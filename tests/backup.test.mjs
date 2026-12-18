@@ -18,7 +18,9 @@ const events = [
   { id: 'e4', lotId: 'f', at: 2 * D, type: 'echec', text: 'Lot raté' },
 ]
 const settings = { theme: 'light', reminderAdvanceH: 6, q10: 3 }
-const json = () => JSON.stringify(buildBackup({ lots, events, settings }, Date.UTC(2026, 11, 18)))
+const cultures = [{ id: 'c1', type: 'scoby', name: 'Mère', createdAt: 0, feedEveryDays: 30, origin: 'don' }]
+const cultureEvents = [{ id: 'ce1', cultureId: 'c1', at: 0, type: 'creation', weightG: 200 }, { id: 'ce2', cultureId: 'c1', at: 5 * D, type: 'nourrissage' }]
+const json = () => JSON.stringify(buildBackup({ lots, events, cultures, cultureEvents, settings }, Date.UTC(2026, 11, 18)))
 
 test('export → import dans une installation vide : mêmes lots, événements et réglages', async () => {
   const text = json()
@@ -29,14 +31,16 @@ test('export → import dans une installation vide : mêmes lots, événements e
   const before = await db.listLots()
   assert.equal(before.length, 0)
   const plan = planImport(data, { lotIds: [], eventIds: [] })
-  await db.importData(plan.lots, plan.events)
+  await db.importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents)
   await db.putSettings(data.settings)
   const byId = (a, b) => a.id.localeCompare(b.id)
   assert.deepEqual((await db.listLots()).sort(byId), [...lots].sort(byId))
   assert.deepEqual((await db.listEvents()).sort(byId), [...events].sort(byId))
   assert.deepEqual(await db.getSettings(), settings)
+  assert.deepEqual(await db.listCultures(), cultures)
+  assert.deepEqual((await db.listCultureEvents()).sort(byId), cultureEvents)
   // Et un second export de la nouvelle installation est identique au premier (hors date d'export).
-  const again = buildBackup({ lots: await db.listLots(), events: await db.listEvents(), settings: await db.getSettings() }, 0)
+  const again = buildBackup({ lots: await db.listLots(), events: await db.listEvents(), cultures: await db.listCultures(), cultureEvents: await db.listCultureEvents(), settings: await db.getSettings() }, 0)
   assert.deepEqual(parseBackup(JSON.stringify(again)).lots.sort(byId), [...lots].sort(byId))
   await db.close()
 })
@@ -82,6 +86,8 @@ test('validation : messages clairs', () => {
   bad({ ...ok, lots: [ok.lots[0], ok.lots[0]], events: [] }, /Lot en double/)
   bad({ ...ok, events: [{ ...ok.events[0], lotId: 'inconnu' }] }, /Événement n° 1 : lot associé introuvable/)
   bad({ ...ok, events: [{ ...ok.events[1], ph: 'acide' }] }, /valeur de mesure invalide/)
+  bad({ ...ok, cultures: [{ ...ok.cultures[0], type: 'levain' }] }, /Culture n° 1 : type inconnu « levain »/)
+  bad({ ...ok, cultureEvents: [{ ...ok.cultureEvents[0], cultureId: 'x' }] }, /culture associée introuvable/)
 })
 
 test('validation : réglages absents ou abîmés → valeurs par défaut', () => {
@@ -97,4 +103,12 @@ test('CSV des mesures : en-tête, virgule décimale, échappement, mesures seule
   const k = lines.find(l => l.startsWith('"Kombu'))
   assert.match(k, /^"Kombu; « été »";Kombucha;\d{4}-\d{2}-\d{2} \d{2}:\d{2};3;3,4;24,5;160;"nouvelle; fine";"goût ""doux"""$/)
   assert.match(lines.find(l => l.startsWith('Kéfir')), /;0,04;4,4;;;;$/)
+})
+
+test('sauvegarde antérieure à l’hôtel (sans cultures) : acceptée', () => {
+  const ok = JSON.parse(json())
+  delete ok.cultures
+  delete ok.cultureEvents
+  const data = parseBackup(JSON.stringify(ok))
+  assert.deepEqual([data.cultures, data.cultureEvents], [[], []])
 })

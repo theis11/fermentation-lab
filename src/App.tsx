@@ -3,7 +3,7 @@ import { BookOpen, DatabaseZap, FlaskConical, Home, SlidersHorizontal } from 'lu
 import { db } from './db.ts'
 import { changeStartDate, moveToStage } from './lots.ts'
 import { DEFAULT_SETTINGS, resolveTheme } from './settings.ts'
-import { permissionState, requestPermission, setupActions, syncAllReminders, syncLotReminders, type PermState } from './notify.ts'
+import { permissionState, requestPermission, setupActions, syncAllReminders, syncCultureReminders, syncLotReminders, type PermState } from './notify.ts'
 import { fmtDate } from './format.ts'
 import { backupFileName, buildBackup, measuresCsv, parseBackup, planImport } from './backup.ts'
 import { isShareCancel, shareTextFile } from './files.ts'
@@ -16,10 +16,12 @@ import { AddMeasure } from './screens/AddMeasure.tsx'
 import { Settings, type BackupActions } from './screens/Settings.tsx'
 import { Compare } from './screens/Compare.tsx'
 import { suggestDuration } from './suggest.ts'
-import type { Lot, LotEvent, Settings as S, Stage } from './types.ts'
+import { Hotel } from './screens/Hotel.tsx'
+import { CultureDetail } from './screens/CultureDetail.tsx'
+import type { CultureEvent, CultureStock, Lot, LotEvent, Settings as S, Stage } from './types.ts'
 
 type Tab = 'today' | 'lots' | 'science' | 'settings'
-type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab }
+type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab } | { name: 'hotel'; from: Tab } | { name: 'culture'; cultureId: string; from: Tab }
 
 const uid = () => crypto.randomUUID()
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -30,6 +32,8 @@ export function App() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [lots, setLots] = useState<Lot[]>([])
   const [events, setEvents] = useState<LotEvent[]>([])
+  const [stocks, setStocks] = useState<CultureStock[]>([])
+  const [stockEvents, setStockEvents] = useState<CultureEvent[]>([])
   const [settings, setSettings] = useState<S>(DEFAULT_SETTINGS)
   const [view, setView] = useState<View>({ name: 'today' })
   const [now, setNow] = useState(Date.now())
@@ -42,13 +46,19 @@ export function App() {
   /** Lecture de la base ; en cas d'échec, l'écran d'erreur remplace le contenu (aucune donnée n'est écrasée). */
   const reload = useCallback(async () => {
     try {
-      const [l, e, s] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings()])
-      setLots(l); setEvents(e); setSettings(s); setLoadError(null)
+      const [l, e, s, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents()])
+      setLots(l); setEvents(e); setSettings(s); setStocks(c); setStockEvents(ce); setLoadError(null)
       return { lots: l, settings: s }
     } catch (err) {
       setLoadError(errText(err))
       return null
     } finally { setLoading(false) }
+  }, [])
+
+  /** Reprogramme tous les rappels (lots et nourrissages) depuis la base. */
+  const syncAll = useCallback(async (advanceH?: number) => {
+    const [l, s, c, ce] = await Promise.all([db().listLots(), db().getSettings(), db().listCultures(), db().listCultureEvents()])
+    return syncAllReminders(l, advanceH ?? s.reminderAdvanceH, c, ce)
   }, [])
 
   /** Écriture protégée : un échec est signalé, l'état affiché est relu depuis la base. */
@@ -63,11 +73,16 @@ export function App() {
     ;(async () => {
       const data = await reload()
       setPerm(await permissionState().catch(() => 'web' as const))
-      await setupActions(async (lotId, at) => {
-        await db().addEvent({ id: uid(), lotId, at, type: 'note', text: 'Contrôle fait (depuis la notification)' })
+      await setupActions(async (target, at) => {
+        if ('lotId' in target) await db().addEvent({ id: uid(), lotId: target.lotId, at, type: 'note', text: 'Contrôle fait (depuis la notification)' })
+        else {
+          await db().addCultureEvent({ id: uid(), cultureId: target.cultureId, at, type: 'nourrissage', text: 'Depuis la notification' })
+          const c = (await db().listCultures()).find(x => x.id === target.cultureId)
+          if (c) await syncCultureReminders(c, await db().listCultureEvents())
+        }
         if (alive) await reload()
       }).catch(() => {})
-      if (data) await syncAllReminders(data.lots, data.settings.reminderAdvanceH).catch(err => setToast(`Rappels non reprogrammés : ${errText(err)}`))
+      if (data) await syncAll().catch(err => setToast(`Rappels non reprogrammés : ${errText(err)}`))
     })()
     return () => { alive = false }
   }, [reload])
@@ -76,7 +91,7 @@ export function App() {
   const prevPerm = useRef<PermState>(perm)
   useEffect(() => {
     if (perm === 'granted' && prevPerm.current !== 'granted' && prevPerm.current !== 'web') {
-      syncAllReminders(lots, advance()).catch(err => setToast(`Rappels non programmés : ${errText(err)}`))
+      syncAll().catch(err => setToast(`Rappels non programmés : ${errText(err)}`))
     }
     prevPerm.current = perm
   }, [perm]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -131,16 +146,35 @@ export function App() {
     setSettings(s)
     await guard('Réglage non enregistré', async () => {
       await db().putSettings(s)
-      if (s.reminderAdvanceH !== prevAdvance) await syncAllReminders(lots, s.reminderAdvanceH)
+      if (s.reminderAdvanceH !== prevAdvance) await syncAll(s.reminderAdvanceH)
     })
+  }
+
+  async function syncStock(id: string) {
+    const c = (await db().listCultures()).find(x => x.id === id)
+    if (c) await syncCultureReminders(c, await db().listCultureEvents())
+  }
+  async function createStock(c: CultureStock, weightG?: number) {
+    await guard('Culture non enregistrée', async () => {
+      await db().putCulture(c)
+      await db().addCultureEvent({ id: uid(), cultureId: c.id, at: c.createdAt, type: 'creation', ...(weightG != null ? { weightG } : {}) })
+      if (perm === 'prompt' && c.feedEveryDays) setPerm(await requestPermission())
+      await syncStock(c.id)
+    })
+  }
+  async function updateStock(c: CultureStock) {
+    await guard('Culture non enregistrée', async () => { await db().putCulture(c); await syncStock(c.id) })
+  }
+  async function stockEvent(cultureId: string, e: Omit<CultureEvent, 'id' | 'cultureId'>) {
+    await guard('Événement non enregistré', async () => { await db().addCultureEvent({ ...e, id: uid(), cultureId }); await syncStock(cultureId) })
   }
 
   const backup: BackupActions = {
     async exportJson() {
       const now = Date.now()
-      const [l, e, st] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings()])
+      const [l, e, st, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents()])
       try {
-        await shareTextFile(backupFileName(now, 'json'), JSON.stringify(buildBackup({ lots: l, events: e, settings: st }, now), null, 1), 'application/json', 'Sauvegarde Fermentation Lab')
+        await shareTextFile(backupFileName(now, 'json'), JSON.stringify(buildBackup({ lots: l, events: e, cultures: c, cultureEvents: ce, settings: st }, now), null, 1), 'application/json', 'Sauvegarde Fermentation Lab')
       } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
       return `Export prêt : ${l.length} lot${l.length > 1 ? 's' : ''}, ${e.length} événement${e.length > 1 ? 's' : ''}.`
     },
@@ -154,15 +188,16 @@ export function App() {
     },
     async importFile(text) {
       const data = parseBackup(text)
-      const [l, e] = await Promise.all([db().listLots(), db().listEvents()])
-      const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id) })
-      await db().importData(plan.lots, plan.events)
+      const [l, e, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().listCultures(), db().listCultureEvents()])
+      const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id), cultureIds: c.map(x => x.id), cultureEventIds: ce.map(x => x.id) })
+      await db().importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents)
       // Installation vide : les réglages de la sauvegarde sont repris aussi.
       if (l.length === 0) await db().putSettings(data.settings)
       const fresh = await reload()
-      if (fresh) await syncAllReminders(fresh.lots, fresh.settings.reminderAdvanceH).catch(() => {})
+      if (fresh) await syncAll().catch(() => {})
       const skipped = plan.skippedLots ? ` ${plan.skippedLots} lot${plan.skippedLots > 1 ? 's' : ''} déjà présent${plan.skippedLots > 1 ? 's' : ''}, ignoré${plan.skippedLots > 1 ? 's' : ''}.` : ''
-      return `Import réussi : ${plan.lots.length} lot${plan.lots.length > 1 ? 's' : ''} et ${plan.events.length} événement${plan.events.length > 1 ? 's' : ''} ajoutés.${skipped}`
+      const hotel = plan.cultures.length ? `, ${plan.cultures.length} culture${plan.cultures.length > 1 ? 's' : ''}` : ''
+      return `Import réussi : ${plan.lots.length} lot${plan.lots.length > 1 ? 's' : ''}${hotel} et ${plan.events.length} événement${plan.events.length > 1 ? 's' : ''} ajoutés.${skipped}`
     },
   }
 
@@ -209,8 +244,17 @@ export function App() {
           if (ok) go({ name: 'detail', id: current.id, from: view.from })
         }} />
     )
-  } else if (view.name === 'new') content = <NewLot count={lots.length} suggest={c => suggestDuration(lots, byLot, c)} onCreate={create} onCancel={() => go({ name: view.from })} />
-  else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} />
+  } else if (view.name === 'new') content = <NewLot count={lots.length} stocks={stocks} suggest={c => suggestDuration(lots, byLot, c)} onCreate={create} onCancel={() => go({ name: view.from })} />
+  else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} stocks={stocks} stockEvents={stockEvents} openHotel={() => go({ name: 'hotel', from: 'today' })} openStock={id => go({ name: 'culture', cultureId: id, from: 'today' })} />
+  else if (view.name === 'hotel') content = <Hotel stocks={stocks} events={stockEvents} now={now} back={() => go({ name: view.from })} open={id => go({ name: 'culture', cultureId: id, from: view.from })} onCreate={createStock} />
+  else if (view.name === 'culture') {
+    const c = stocks.find(x => x.id === view.cultureId)
+    content = !c ? <Empty action={<button onClick={() => go({ name: 'hotel', from: view.from })}>Retour</button>}>Cette culture est introuvable.</Empty> : (
+      <CultureDetail c={c} events={stockEvents.filter(e => e.cultureId === c.id)} lots={lots} now={now} back={() => go({ name: 'hotel', from: view.from })}
+        openLot={id => go({ name: 'detail', id, from: view.from })}
+        onEvent={e => stockEvent(c.id, e)} onUpdate={updateStock} />
+    )
+  }
   else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} />
   else if (view.name === 'compare') content = <Compare lots={view.ids.map(id => lots.find(l => l.id === id)).filter((l): l is Lot => !!l)} events={byLot} back={() => go({ name: view.from })} />
   else if (view.name === 'science') content = <><div className="head"><h1>Science</h1></div><Empty icon={<BookOpen size={40} />}>La bibliothèque de références arrive dans une prochaine version.</Empty></>

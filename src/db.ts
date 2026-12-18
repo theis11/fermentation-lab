@@ -1,9 +1,9 @@
 import { DB_VERSION, upgrade } from './migrations.ts'
 import { normalizeSettings } from './settings.ts'
-import type { Lot, LotEvent, Settings } from './types.ts'
+import type { CultureEvent, CultureStock, Lot, LotEvent, Settings } from './types.ts'
 
 export const DB_NAME = 'fermentation-lab'
-type StoreName = 'lots' | 'events' | 'settings'
+type StoreName = 'lots' | 'events' | 'settings' | 'cultures' | 'cultureEvents'
 
 /**
  * Accès à la base. La fabrique IndexedDB est injectable pour les tests (fake-indexeddb sous Node).
@@ -43,12 +43,14 @@ export function createDb(factory: IDBFactory = globalThis.indexedDB, name = DB_N
   }
 
   /** Import : ajout seul (`add`), lots et événements dans une même transaction : tout ou rien. */
-  async function importData(lots: Lot[], events: LotEvent[]): Promise<void> {
+  async function importData(lots: Lot[], events: LotEvent[], cultures: CultureStock[] = [], cultureEvents: CultureEvent[] = []): Promise<void> {
     const db = await open()
     return new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(['lots', 'events'], 'readwrite')
+      const tx = db.transaction(['lots', 'events', 'cultures', 'cultureEvents'], 'readwrite')
       for (const l of lots) tx.objectStore('lots').add(l)
       for (const e of events) tx.objectStore('events').add(e)
+      for (const c of cultures) tx.objectStore('cultures').add(c)
+      for (const e of cultureEvents) tx.objectStore('cultureEvents').add(e)
       tx.oncomplete = () => resolve()
       tx.onerror = () => reject(tx.error)
       tx.onabort = () => reject(tx.error ?? new Error('Import annulé.'))
@@ -62,6 +64,10 @@ export function createDb(factory: IDBFactory = globalThis.indexedDB, name = DB_N
     listEvents: () => run<LotEvent[]>('events', 'readonly', s => s.getAll()),
     /** Journal en ajout seul : `add` refuse d'écraser un événement existant. */
     addEvent: (e: LotEvent) => run('events', 'readwrite', s => s.add(e)),
+    listCultures: () => run<CultureStock[]>('cultures', 'readonly', s => s.getAll()),
+    putCulture: (c: CultureStock) => run('cultures', 'readwrite', s => s.put(c)),
+    listCultureEvents: () => run<CultureEvent[]>('cultureEvents', 'readonly', s => s.getAll()),
+    addCultureEvent: (e: CultureEvent) => run('cultureEvents', 'readwrite', s => s.add(e)),
     getSettings: async (): Promise<Settings> => normalizeSettings(await run<unknown>('settings', 'readonly', s => s.get('app'))),
     putSettings: (v: Settings) => run('settings', 'readwrite', s => s.put(normalizeSettings(v), 'app')),
     close: async () => { if (conn) (await conn).close(); conn = null },

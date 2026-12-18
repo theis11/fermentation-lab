@@ -1,4 +1,4 @@
-import type { Culture, EventType, Lot, LotEvent, Settings } from './types.ts'
+import type { Culture, CultureEvent, CultureEventType, CultureStock, EventType, Lot, LotEvent, Settings, StockType } from './types.ts'
 import { normalizeSettings } from './settings.ts'
 
 /**
@@ -15,17 +15,22 @@ export interface Backup {
   exportedAt: string
   lots: Lot[]
   events: LotEvent[]
+  /** Hôtel de cultures (facultatif dans le format 1 : absent des sauvegardes antérieures à l'hôtel). */
+  cultures: CultureStock[]
+  cultureEvents: CultureEvent[]
   settings: Settings
 }
 
 export interface BackupData {
   lots: Lot[]
   events: LotEvent[]
+  cultures: CultureStock[]
+  cultureEvents: CultureEvent[]
   settings: Settings
 }
 
 export function buildBackup(data: BackupData, now: number): Backup {
-  return { format: FORMAT, version: FORMAT_VERSION, exportedAt: new Date(now).toISOString(), lots: data.lots, events: data.events, settings: data.settings }
+  return { format: FORMAT, version: FORMAT_VERSION, exportedAt: new Date(now).toISOString(), lots: data.lots, events: data.events, cultures: data.cultures, cultureEvents: data.cultureEvents, settings: data.settings }
 }
 
 export const backupFileName = (now: number, ext: 'json' | 'csv') => `fermentation-lab-${new Date(now).toISOString().slice(0, 10)}.${ext}`
@@ -74,6 +79,27 @@ function checkEvent(e: unknown, i: number, lotIds: Set<string>): string | null {
   return null
 }
 
+const STOCK_TYPES: StockType[] = ['scoby', 'grains-kefir', 'starter-yaourt']
+const CULTURE_EVENT_TYPES: CultureEventType[] = ['creation', 'nourrissage', 'pesee', 'note', 'retrait']
+
+function checkStock(c: unknown, i: number): string | null {
+  const where = `Culture n° ${i + 1}`
+  if (!isObj(c) || !isStr(c.id)) return `${where} : identifiant manquant.`
+  if (!STOCK_TYPES.includes(c.type as StockType)) return `${where} : type inconnu « ${String(c.type)} ».`
+  if (typeof c.name !== 'string' || !isNum(c.createdAt)) return `${where} : nom ou date invalide.`
+  if (!optStr(c.origin) || !optStr(c.notes) || !optNum(c.feedEveryDays) || !(c.retired === undefined || typeof c.retired === 'boolean')) return `${where} : champ facultatif invalide.`
+  return null
+}
+
+function checkStockEvent(e: unknown, i: number, ids: Set<string>): string | null {
+  const where = `Événement de culture n° ${i + 1}`
+  if (!isObj(e) || !isStr(e.id)) return `${where} : identifiant manquant.`
+  if (!isStr(e.cultureId) || !ids.has(e.cultureId)) return `${where} : culture associée introuvable dans le fichier.`
+  if (!isNum(e.at) || !CULTURE_EVENT_TYPES.includes(e.type as CultureEventType)) return `${where} : date ou type invalide.`
+  if (!optNum(e.weightG) || !optStr(e.text)) return `${where} : valeur invalide.`
+  return null
+}
+
 function dupes(ids: string[]): string | undefined {
   const seen = new Set<string>()
   for (const id of ids) { if (seen.has(id)) return id; seen.add(id) }
@@ -95,23 +121,36 @@ export function parseBackup(text: string): BackupData {
   for (let i = 0; i < raw.events.length; i++) { const err = checkEvent(raw.events[i], i, ids); if (err) throw new ImportError(err) }
   const events = raw.events as LotEvent[]
   const de = dupes(events.map(e => e.id)); if (de) throw new ImportError(`Événement en double dans le fichier (${de}).`)
-  return { lots, events, settings: normalizeSettings(raw.settings) }
+  const rawCultures = raw.cultures ?? []
+  const rawCultureEvents = raw.cultureEvents ?? []
+  if (!Array.isArray(rawCultures) || !Array.isArray(rawCultureEvents)) throw new ImportError('Sauvegarde abîmée : liste des cultures illisible.')
+  for (let i = 0; i < rawCultures.length; i++) { const err = checkStock(rawCultures[i], i); if (err) throw new ImportError(err) }
+  const cultures = rawCultures as CultureStock[]
+  const dc = dupes(cultures.map(c => c.id)); if (dc) throw new ImportError(`Culture en double dans le fichier (${dc}).`)
+  const cids = new Set(cultures.map(c => c.id))
+  for (let i = 0; i < rawCultureEvents.length; i++) { const err = checkStockEvent(rawCultureEvents[i], i, cids); if (err) throw new ImportError(err) }
+  const cultureEvents = rawCultureEvents as CultureEvent[]
+  const dce = dupes(cultureEvents.map(e => e.id)); if (dce) throw new ImportError(`Événement de culture en double dans le fichier (${dce}).`)
+  return { lots, events, cultures, cultureEvents, settings: normalizeSettings(raw.settings) }
 }
 
 export interface ImportPlan {
   lots: Lot[]
   events: LotEvent[]
+  cultures: CultureStock[]
+  cultureEvents: CultureEvent[]
   skippedLots: number
   skippedEvents: number
 }
 
 /** Fusion sûre : on n'ajoute que ce qui manque, rien d'existant n'est écrasé ni supprimé. */
-export function planImport(incoming: BackupData, existing: { lotIds: Iterable<string>; eventIds: Iterable<string> }): ImportPlan {
-  const lotIds = new Set(existing.lotIds)
-  const eventIds = new Set(existing.eventIds)
-  const lots = incoming.lots.filter(l => !lotIds.has(l.id))
-  const events = incoming.events.filter(e => !eventIds.has(e.id))
-  return { lots, events, skippedLots: incoming.lots.length - lots.length, skippedEvents: incoming.events.length - events.length }
+export function planImport(incoming: BackupData, existing: { lotIds: Iterable<string>; eventIds: Iterable<string>; cultureIds?: Iterable<string>; cultureEventIds?: Iterable<string> }): ImportPlan {
+  const has = (ids: Iterable<string> | undefined) => { const s = new Set(ids ?? []); return (x: { id: string }) => !s.has(x.id) }
+  const lots = incoming.lots.filter(has(existing.lotIds))
+  const events = incoming.events.filter(has(existing.eventIds))
+  const cultures = incoming.cultures.filter(has(existing.cultureIds))
+  const cultureEvents = incoming.cultureEvents.filter(has(existing.cultureEventIds))
+  return { lots, events, cultures, cultureEvents, skippedLots: incoming.lots.length - lots.length, skippedEvents: incoming.events.length - events.length }
 }
 
 const LABEL: Record<Culture, string> = { kombucha: 'Kombucha', kefir: 'Kéfir de lait', yogurt: 'Yaourt' }
