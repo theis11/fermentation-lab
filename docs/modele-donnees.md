@@ -21,7 +21,7 @@ Le statut est calculé par une fonction pure testée (`computeStatus(lot, events
 Jours cinétiques : somme par jour d'un facteur `Q10^((T - Tref) / 10)` avec Q10 d'environ 2,5 par défaut. Résultat affiché comme fourchette, étiqueté « indicatif ». Le facteur n'est pas constant selon la température : ne jamais présenter l'estimation comme exacte.
 
 ## Seuils de pH par défaut
-Kombucha : alerte sous 4,2 (réglable, 4,6 en repli plus souple). Les valeurs sont celles du document d'audit ; elles divergent selon les autorités, donc réglables.
+Kombucha : après la durée minimale de première fermentation, un pH au-dessus de 4,2 est signalé (4,6 en repli plus souple) ; un pH sous 3,0 est signalé comme très acide. Kéfir et yaourt : pH au-dessus de 4,6 après la durée minimale. Les valeurs viennent du document d'audit ; elles divergent selon les autorités, donc réglables.
 
 ## Export et import
 JSON versionné `{format: "fermentation-lab", version: 1, ...}`. Export manuel vers le partage Android. Import avec validation de version. Écriture sûre : deux fichiers alternés avec numéro de séquence pour la sauvegarde automatique (phase 4).
