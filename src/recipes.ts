@@ -23,6 +23,9 @@ export const PARAM_LABEL: Record<ParamKey, { label: string; unit: string; max: n
   milkMl: { label: 'Lait', unit: 'mL', max: 100_000 },
 }
 
+/** Cultures qui peuvent fermenter en continu : kéfir de lait (phase 3), kombucha en fût à robinet (phase 5). */
+export const CONTINUOUS_CULTURES: Culture[] = ['kefir', 'kombucha']
+
 /** Unité de la durée cible à la saisie : jours pour le kombucha, heures sinon. */
 export const DURATION_UNIT: Record<Culture, { label: string; hours: number }> = {
   kombucha: { label: 'jours', hours: 24 },
@@ -55,7 +58,7 @@ export function formFrom(culture: Culture, v?: Pick<RecipeVersion, 'tempC' | 'pa
     minDur: fr((v?.minHours ?? p.minHours) / u),
     maxDur: fr((v?.maxHours ?? p.maxHours) / u),
     params,
-    continuous: culture === 'kefir' && !!v?.continuous,
+    continuous: CONTINUOUS_CULTURES.includes(culture) && !!v?.continuous,
     steps: v?.steps ?? '',
     change: '',
   }
@@ -92,7 +95,7 @@ export function readForm(culture: Culture, f: VersionForm): { content?: VersionC
   }
   if (errors.length) return { errors }
   const content: VersionContent = { tempC: tempC!, params, minHours: Math.round(minD! * unit.hours * 100) / 100, maxHours: Math.round(maxD! * unit.hours * 100) / 100 }
-  if (culture === 'kefir' && f.continuous) content.continuous = true
+  if (CONTINUOUS_CULTURES.includes(culture) && f.continuous) content.continuous = true
   if (f.steps.trim()) content.steps = f.steps.trim()
   if (f.change.trim()) content.change = f.change.trim()
   return { content, errors }
@@ -165,7 +168,7 @@ export function lotFromRecipe(recipe: Recipe, v: RecipeVersion, input: { id: str
   const k = input.lots.filter(l => l.recipeId === recipe.id).length + 1
   const lot = newLot({ id: input.id, culture: recipe.culture, name: `${recipe.name} n° ${k}`, startedAt: input.now, tempC: v.tempC, params: { ...v.params } })
   lot.profile = { ...lot.profile, minHours: v.minHours, maxHours: v.maxHours }
-  if (recipe.culture === 'kefir' && v.continuous) lot.continuous = true
+  if (CONTINUOUS_CULTURES.includes(recipe.culture) && v.continuous) lot.continuous = true
   lot.recipeId = recipe.id
   lot.recipeVersionId = v.id
   return lot

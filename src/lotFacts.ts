@@ -2,6 +2,7 @@ import { computeStatus, formatDuration, lastValue } from './status.ts'
 import { estimateEnd, formatEstimate } from './estimate.ts'
 import { fmtNum } from './format.ts'
 import { ph1 } from './phguide.ts'
+import { continuousRows, describeContinuous, isContinuousKombucha } from './continuous.ts'
 import type { EventType, Lot, LotEvent } from './types.ts'
 
 /**
@@ -11,10 +12,12 @@ import type { EventType, Lot, LotEvent } from './types.ts'
 
 export const EVENT_LABEL: Record<EventType, string> = {
   demarrage: 'Démarrage', mesure: 'Mesure', note: 'Note', photo: 'Photo', etape: 'Étape',
-  nourrissage: 'Nourrissage', recolte: 'Récolte', echec: 'Échec',
+  nourrissage: 'Réapprovisionnement', recolte: 'Prélèvement', echec: 'Échec',
 }
 
 export function describeEvent(e: LotEvent): string {
+  const c = describeContinuous(e)
+  if (c != null) return c
   if (e.type !== 'mesure') return e.text ?? (e.type === 'photo' ? 'Photo ajoutée' : '')
   return [
     e.ph != null ? `pH ${fmtNum(e.ph)}` : null,
@@ -37,6 +40,7 @@ export function summaryRows(lot: Lot, events: LotEvent[], now: number, q10: numb
     [lot.endedAt ? 'Durée totale' : 'Durée écoulée', formatDuration(((lot.endedAt ?? now) - lot.startedAt) / 3_600_000)],
   ]
   if (est) rows.push(['Fin estimée (indicatif)', formatEstimate(est, now)])
+  if (isContinuousKombucha(lot) && lot.stage === 'f1') rows.push(...continuousRows(lot, events, now))
   if (lot.failReason) rows.push(['Lot raté', lot.failReason + (lot.failNote ? ` : ${lot.failNote}` : '')])
   if (st.flags.includes('ph-high')) rows.push(['Alerte', `pH au-dessus de ${fmtNum(lot.profile.phMaxReady!)} après la durée minimale`])
   if (st.key === 'over') rows.push(['Alerte', `pH sous ${fmtNum(lot.profile.phTooAcid!)} : trop fermenté`])

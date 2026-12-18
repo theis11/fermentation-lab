@@ -23,7 +23,7 @@ export function NewLot({ count, suggest, stocks, onCreate, onCancel, quick }: { 
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const c = CULTURES[culture]
-  const sug = culture === 'kefir' && continuous ? null : suggest(culture)
+  const sug = (culture === 'kefir' || culture === 'kombucha') && continuous ? null : suggest(culture)
   const set = (k: Fields) => (e: { target: { value: string } }) => setF(v => ({ ...v, [k]: e.target.value }))
 
   function num(k: Fields, errs: string[]): number | undefined {
@@ -64,7 +64,7 @@ export function NewLot({ count, suggest, stocks, onCreate, onCancel, quick }: { 
     // Yaourt : la durée saisie remplace la durée minimale du profil copié (valeur par défaut modifiable).
     if (hours != null) lot.profile = { ...lot.profile, minHours: hours, maxHours: Math.max(hours + 2, lot.profile.maxHours) }
     else if (sug && useSuggestion) lot.profile = applySuggestion(lot.profile, sug)
-    if (culture === 'kefir' && continuous) lot.continuous = true
+    if ((culture === 'kefir' || culture === 'kombucha') && continuous) lot.continuous = true
     const stock = stocks.find(s => s.id === stockId && s.type === STOCK_FOR[culture] && !s.retired)
     if (stock) lot.cultureId = stock.id
     setBusy(true)
@@ -111,6 +111,8 @@ export function NewLot({ count, suggest, stocks, onCreate, onCancel, quick }: { 
           </div>
           <label className="field">Sucre (g)<input inputMode="decimal" value={f.sugar} onChange={set('sugar')} placeholder="facultatif" /></label>
           <label className="field">Note de pellicule<input value={pellicle} onChange={e => setPellicle(e.target.value)} placeholder="épaisseur, couleur, aspect…" /></label>
+          <label className="check-row" style={{ marginBottom: 12 }}><input type="checkbox" checked={continuous} onChange={e => setContinuous(e.target.checked)} />Fermentation continue (fût à robinet : prélèvements et réapprovisionnements, sans seconde fermentation du fût)</label>
+          {continuous && <p className="meta" style={{ marginTop: -4 }}>La première fermentation garde sa durée ; ensuite, le pH mesuré depuis le dernier ajout indique quand prélever. Note le volume de départ pour suivre le fût.</p>}
         </>
       )}
       {culture === 'kefir' && (
