@@ -8,6 +8,8 @@ import { Back } from '../ui.tsx'
 import { LotChart } from '../Chart.tsx'
 import { FAIL_REASONS } from '../lots.ts'
 import { QuickEntry } from './QuickEntry.tsx'
+import { ContinuousPanel } from './Continuous.tsx'
+import { describeContinuous, isContinuousKombucha } from '../continuous.ts'
 import { LotPhotos } from './Photos.tsx'
 import type { Culture, Lot, LotEvent, Stage } from '../types.ts'
 
@@ -19,6 +21,8 @@ const NEXT: Record<Culture, Partial<Record<Stage, { to: Stage; label: string }>>
 }
 
 function describe(e: LotEvent): string {
+  const c = describeContinuous(e)
+  if (c != null) return c
   if (e.type === 'photo') return e.text ?? 'Photo ajoutée'
   if (e.type !== 'mesure') return e.text ?? ''
   return [
@@ -30,7 +34,7 @@ function describe(e: LotEvent): string {
   ].filter(Boolean).join(' · ')
 }
 
-export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, photoVersion, onAddPhoto, onDeletePhoto, onStage, onFail, onStartDate, onExportPdf, onExportMarkdown, recipe, onOpenRecipe, onSaveAsRecipe }: {
+export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, photoVersion, onAddPhoto, onDeletePhoto, onStage, onFail, onStartDate, onExportPdf, onExportMarkdown, recipe, onOpenRecipe, onSaveAsRecipe, onContinuous }: {
   lot: Lot; events: LotEvent[]; now: number; q10: number; back: () => void
   onAddMeasure: () => void
   photoVersion: number
@@ -46,6 +50,8 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
   recipe: { name: string; n: number | null } | null
   onOpenRecipe: () => void
   onSaveAsRecipe: () => void
+  /** Kombucha continu : prélèvement ou réapprovisionnement. */
+  onContinuous: (e: Omit<LotEvent, 'id' | 'lotId' | 'at'>) => Promise<boolean>
 }) {
   const [pdfMsg, setPdfMsg] = useState<{ text: string; error: boolean } | null>(null)
   const [pdfBusy, setPdfBusy] = useState<'pdf' | 'md' | null>(null)
@@ -61,7 +67,9 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
   const temp = lastValue(events, 'tempC')
   const scoby = lastValue(events, 'scobyG') ?? lot.params.scobyG
   const pellicle = lastValue(events, 'pellicle') ?? lot.params.pellicleNote
-  const next = NEXT[lot.culture][lot.stage]
+  const cont = isContinuousKombucha(lot)
+  // Kombucha continu : pas de seconde fermentation du fût ; on arrête le continu quand on vide le fût.
+  const next = cont && lot.stage === 'f1' ? { to: 'done' as Stage, label: 'Arrêter la fermentation continue' } : NEXT[lot.culture][lot.stage]
   const sorted = [...events].sort((a, b) => b.at - a.at)
   const [editing, setEditing] = useState(false)
   const [start, setStart] = useState(toLocalInput(lot.startedAt))
@@ -86,7 +94,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
     ...(p.sugarG != null ? [['Sucre', `${fmtNum(p.sugarG)} g`] as [string, string]] : []),
     ...(p.grainsG != null ? [['Grains', `${fmtNum(p.grainsG)} g`] as [string, string]] : []),
     ...(p.milkMl != null ? [['Lait', `${fmtNum(p.milkMl)} mL`] as [string, string]] : []),
-    ['Durée cible', `${formatDuration(lot.profile.minHours)} à ${formatDuration(lot.profile.maxHours)}`],
+    ['Durée cible', lot.continuous ? (cont ? `en continu (première fermentation : ${formatDuration(lot.profile.minHours)} à ${formatDuration(lot.profile.maxHours)})` : 'en continu') : `${formatDuration(lot.profile.minHours)} à ${formatDuration(lot.profile.maxHours)}`],
     ...(lot.profile.phMaxReady != null ? [['Seuil de pH', `${fmtNum(lot.profile.phMaxReady)}`] as [string, string]] : []),
   ]
 
@@ -117,6 +125,8 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
       {st.flags.includes('ph-high') && <p className="warn">pH au-dessus de {fmtNum(lot.profile.phMaxReady!)} : produit peut-être pas assez acide. Dans le doute, ne pas consommer.</p>}
       {st.flags.includes('too-acid') && <p className="warn">pH sous {fmtNum(lot.profile.phTooAcid!)} : produit très acide.</p>}
       {ph == null && !lot.archived && <p className="meta">Aucune mesure pour l’instant. Le statut suit la durée écoulée.</p>}
+
+      {cont && lot.stage === 'f1' && !lot.archived && <ContinuousPanel lot={lot} events={events} now={now} color={c.color} onSave={onContinuous} />}
 
       <div className="card" style={{ borderLeftColor: c.color }}>
         <h2>Évolution</h2>

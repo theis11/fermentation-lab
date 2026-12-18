@@ -87,7 +87,7 @@ function ParamsList({ culture, v }: { culture: Culture; v: RecipeVersion }) {
   const rows: [string, string][] = [
     ['Température', `${fmtNum(v.tempC)} °C`],
     ...PARAM_FIELDS[culture].filter(k => v.params[k] != null).map(k => [PARAM_LABEL[k].label, `${fmtNum(v.params[k]!)} ${PARAM_LABEL[k].unit}`] as [string, string]),
-    ['Durée cible', v.continuous ? 'continue (sans fin)' : `${fmtNum(Math.round((v.minHours / u.hours) * 100) / 100)} à ${fmtNum(Math.round((v.maxHours / u.hours) * 100) / 100)} ${u.label}`],
+    ['Durée cible', v.continuous ? (culture === 'kombucha' ? `continue, après une première fermentation de ${fmtNum(Math.round((v.minHours / u.hours) * 100) / 100)} à ${fmtNum(Math.round((v.maxHours / u.hours) * 100) / 100)} ${u.label}` : 'continue (sans fin)') : `${fmtNum(Math.round((v.minHours / u.hours) * 100) / 100)} à ${fmtNum(Math.round((v.maxHours / u.hours) * 100) / 100)} ${u.label}`],
   ]
   return <div className="params">{rows.flatMap(([k, x]) => [<span key={k}>{k}</span>, <span key={k + ':v'}>{x}</span>])}</div>
 }
@@ -195,6 +195,7 @@ export function RecipeEditor({ recipe, initial, culture: initialCulture, fromLot
         </div>
       )}
       {culture === 'kefir' && <label className="check-row" style={{ marginBottom: 12 }}><input type="checkbox" checked={f.continuous} onChange={e => setF({ ...f, continuous: e.target.checked })} />Fermentation continue (sans limite de durée ni rappel de fin)</label>}
+      {culture === 'kombucha' && <label className="check-row" style={{ marginBottom: 12 }}><input type="checkbox" checked={f.continuous} onChange={e => setF({ ...f, continuous: e.target.checked })} />Fermentation continue (fût à robinet : prélèvements et réapprovisionnements, sans seconde fermentation du fût)</label>}
       <div className="two">
         <label className="field">Durée min. ({u.label})<input inputMode="decimal" value={f.minDur} onChange={e => setF({ ...f, minDur: e.target.value })} /></label>
         <label className="field">Durée max. ({u.label})<input inputMode="decimal" value={f.maxDur} onChange={e => setF({ ...f, maxDur: e.target.value })} /></label>

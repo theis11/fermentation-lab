@@ -285,3 +285,13 @@ h1:focus { outline: none; }
 .stock-form .two { align-items: end; }
 .seg.wrap { flex-wrap: wrap; }
 .seg.wrap button { flex: 1 1 8rem; }
+
+/* Phase 5 : kombucha continu */
+.continuous-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-bottom: 6px; }
+.continuous-head h2 { margin: 0; }
+.card.continuous .params { margin-top: 10px; }
+.card.continuous button.ghost[aria-expanded='true'] { border-color: var(--kombucha); background: var(--surface); }
+.continuous-form { margin-top: 12px; }
+.continuous-form .warn { margin: 0 0 10px; }
+.card.continuous .two { display: flex; flex-wrap: wrap; }
+.card.continuous .two button { flex: 1 1 9rem; min-width: 0; }

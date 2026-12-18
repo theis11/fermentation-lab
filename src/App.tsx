@@ -24,6 +24,7 @@ import { Hotel } from './screens/Hotel.tsx'
 import { CultureDetail } from './screens/CultureDetail.tsx'
 import { QuickRecipes, RecipeDetail, RecipeEditor, Recipes } from './screens/Recipes.tsx'
 import { IngredientDetail, Shopping, Stock } from './screens/Stock.tsx'
+import { refillMoves } from './continuous.ts'
 import { consumption, consumptionText, fmtQty, inventoryMove, shoppingList, shoppingText, type PlanEntry } from './stock.ts'
 import { createRecipe, formFrom, formFromLot, latestVersion, lotFromRecipe, nextVersion, type VersionContent } from './recipes.ts'
 // Chargés à la demande : ni l'onglet Science ni le générateur PDF ne ralentissent le démarrage.
@@ -439,6 +440,19 @@ export function App() {
           const v = recipeVersions.find(x => x.id === current.recipeVersionId)
           return r ? { name: r.name, n: v?.n ?? null } : null
         })()}
+        onContinuous={async draft => {
+          let ok = false
+          await guard(draft.type === 'recolte' ? 'Prélèvement non enregistré' : 'Réapprovisionnement non enregistré', async () => {
+            const e: LotEvent = { ...draft, id: uid(), lotId: current.id, at: Date.now() }
+            await db().addEvent(e)
+            ok = true
+            const used = refillMoves(e, ingredients, uid)
+            if (used.length) {
+              try { await db().addStockMoves(used); setToast(consumptionText(used, ingredients)) } catch (err) { setToast(`Ajout enregistré, stock non décompté : ${errText(err)}`) }
+            }
+          })
+          return ok
+        }}
         onOpenRecipe={() => current.recipeId && go({ name: 'recipe', recipeId: current.recipeId, from: view.from })}
         onSaveAsRecipe={() => go({ name: 'recipeEdit', fromLotId: current.id, recipeId: recipes.some(r => r.id === current.recipeId) ? current.recipeId : undefined, from: view.from })}
         onStartDate={async t => {

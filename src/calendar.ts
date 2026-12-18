@@ -1,3 +1,4 @@
+import { describeContinuous } from './continuous.ts'
 import type { CultureEvent, CultureStock, Lot, LotEvent } from './types.ts'
 
 /** Calendrier d'historique : grille mensuelle (lundi en premier) et activité par jour, en heure locale. Fonctions pures. */
@@ -23,7 +24,7 @@ export function collectItems(lots: Lot[], events: LotEvent[], stocks: CultureSto
     const name = lotName.get(e.lotId)
     if (!name) continue
     const kind: Kind = e.type === 'recolte' ? 'etape' : e.type === 'nourrissage' ? 'nourrissage' : e.type
-    items.push({ at: e.at, kind, label: `${name} : ${e.type === 'mesure' ? describeMeasure(e) : e.text ?? KIND_LABEL[kind]}`, lotId: e.lotId })
+    items.push({ at: e.at, kind, label: `${name} : ${e.type === 'mesure' ? describeMeasure(e) : describeContinuous(e) ?? e.text ?? KIND_LABEL[kind]}`, lotId: e.lotId })
   }
   for (const e of stockEvents) {
     const name = stockName.get(e.cultureId)

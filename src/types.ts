@@ -71,6 +71,11 @@ export interface LotEvent {
   pellicle?: string
   /** Événement « photo » : identifiant de la photo (magasins photos et thumbs). */
   photoId?: string
+  /** Kombucha continu : volume prélevé (`recolte`) ou ajouté (`nourrissage`), en litres. */
+  volumeL?: number
+  /** Kombucha continu, réapprovisionnement : sucre et thé ajoutés (g). */
+  sugarG?: number
+  teaG?: number
   text?: string
 }
 

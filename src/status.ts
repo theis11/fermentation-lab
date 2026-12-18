@@ -1,3 +1,4 @@
+import { continuousState, isContinuousKombucha, READINESS_LABEL } from './continuous.ts'
 import type { Lot, LotEvent } from './types.ts'
 
 export type Tone = 'ok' | 'info' | 'danger' | 'muted'
@@ -52,6 +53,17 @@ export function computeStatus(lot: Lot, events: LotEvent[], now: number): Status
   if (flags.includes('too-acid')) return { key: 'over', label: 'Trop fermenté', tone: 'danger', progress: 1, elapsedH, flags, nextAt: null }
   if (lot.stage === 'f2') return { key: 'f2', label: 'Seconde fermentation', tone: 'info', progress: Math.min(1, elapsedH / 48), elapsedH, flags, nextAt: null }
 
+  // Kombucha continu : l'état suit le pH mesuré depuis le dernier réapprovisionnement (un ajout fait remonter le pH,
+  // l'alerte « pas assez acide » n'a donc pas de sens ici : « pH encore haut » la remplace).
+  if (isContinuousKombucha(lot)) {
+    const s = continuousState(lot, events, now)
+    const kept = flags.filter(f => f !== 'ph-high')
+    const label = READINESS_LABEL[s.readiness]
+    if (s.readiness === 'first') return { key: 'running', label, tone: 'info', progress: Math.min(1, (now - lot.startedAt) / (s.firstReadyAt - lot.startedAt || 1)), elapsedH, flags: kept, nextAt: s.firstReadyAt }
+    if (s.readiness === 'ok') return { key: 'ready', label, tone: 'ok', progress: 1, elapsedH, flags: kept, nextAt: null }
+    if (s.readiness === 'measure') return { key: 'ready', label, tone: 'info', progress: 0, elapsedH, flags: kept, nextAt: null }
+    return { key: 'running', label, tone: 'info', progress: 0, elapsedH, flags: kept, nextAt: null }
+  }
   if (lot.continuous) return { key: 'running', label: 'En continu', tone: 'info', progress: 0, elapsedH, flags, nextAt: null }
 
   const readyAt = lot.stageStartedAt + p.minHours * H
