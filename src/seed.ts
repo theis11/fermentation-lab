@@ -63,5 +63,5 @@ export function seedData(count: number, now: number, active = 20, seed = 42): Ba
     }
     lots.push(lot)
   }
-  return buildBackup({ lots, events, cultures: [], cultureEvents: [], recipes: [], recipeVersions: [], settings: DEFAULT_SETTINGS }, now)
+  return buildBackup({ lots, events, cultures: [], cultureEvents: [], recipes: [], recipeVersions: [], ingredients: [], stockMoves: [], shopping: [], settings: DEFAULT_SETTINGS }, now)
 }

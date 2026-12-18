@@ -8,7 +8,7 @@ import { fmtDate } from './format.ts'
 import { backupFileName, buildBackup, measuresCsv, parseBackup, planImport, type BackupData } from './backup.ts'
 import { autoBackupIfDue, latest, readSlots, writeAutoBackup } from './autobackup.ts'
 import { autoLocation } from './autostore.ts'
-import { isShareCancel, shareBinaryFile, shareTextFile } from './files.ts'
+import { isShareCancel, shareBinaryFile, shareText, shareTextFile } from './files.ts'
 import { Empty, PermissionBanner } from './ui.tsx'
 import { Today } from './screens/Today.tsx'
 import { Lots } from './screens/Lots.tsx'
@@ -23,14 +23,16 @@ import { suggestDuration } from './suggest.ts'
 import { Hotel } from './screens/Hotel.tsx'
 import { CultureDetail } from './screens/CultureDetail.tsx'
 import { QuickRecipes, RecipeDetail, RecipeEditor, Recipes } from './screens/Recipes.tsx'
+import { IngredientDetail, Shopping, Stock } from './screens/Stock.tsx'
+import { consumption, consumptionText, inventoryMove, shoppingList, shoppingText, type PlanEntry } from './stock.ts'
 import { createRecipe, formFrom, formFromLot, latestVersion, lotFromRecipe, nextVersion, type VersionContent } from './recipes.ts'
 // Chargés à la demande : ni l'onglet Science ni le générateur PDF ne ralentissent le démarrage.
 const Science = lazy(() => import('./screens/Science.tsx').then(m => ({ default: m.Science })))
-import type { Culture, CultureEvent, CultureStock, Lot, LotEvent, Photo, Recipe, RecipeVersion, Settings as S, Stage } from './types.ts'
+import type { Culture, CultureEvent, CultureStock, Ingredient, Lot, LotEvent, Photo, Recipe, RecipeVersion, Settings as S, ShoppingItem, Stage, StockMove } from './types.ts'
 import { checkImageFile, makeImages } from './photos.ts'
 
 type Tab = 'today' | 'lots' | 'science' | 'settings'
-type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab } | { name: 'hotel'; from: Tab } | { name: 'failed'; from: Tab } | { name: 'calendar'; from: Tab } | { name: 'culture'; cultureId: string; from: Tab } | { name: 'recipes'; from: Tab } | { name: 'recipe'; recipeId: string; from: Tab } | { name: 'recipeEdit'; recipeId?: string; fromLotId?: string; culture?: Culture; from: Tab }
+type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab } | { name: 'hotel'; from: Tab } | { name: 'failed'; from: Tab } | { name: 'calendar'; from: Tab } | { name: 'culture'; cultureId: string; from: Tab } | { name: 'recipes'; from: Tab } | { name: 'recipe'; recipeId: string; from: Tab } | { name: 'recipeEdit'; recipeId?: string; fromLotId?: string; culture?: Culture; from: Tab } | { name: 'stock'; from: Tab } | { name: 'ingredient'; ingredientId: string; from: Tab } | { name: 'shopping'; from: Tab }
 
 const uid = () => crypto.randomUUID()
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -45,6 +47,11 @@ export function App() {
   const [stockEvents, setStockEvents] = useState<CultureEvent[]>([])
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [recipeVersions, setRecipeVersions] = useState<RecipeVersion[]>([])
+  const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  const [stockMoves, setStockMoves] = useState<StockMove[]>([])
+  const [shopping, setShopping] = useState<ShoppingItem[]>([])
+  // Lots prévus de la liste de courses : en mémoire seulement (un brouillon, pas une donnée de suivi).
+  const [plan, setPlan] = useState<PlanEntry[]>([])
   const [covers, setCovers] = useState<Map<string, Photo>>(new Map())
   const [photoVersion, setPhotoVersion] = useState(0)
   const [settings, setSettings] = useState<S>(DEFAULT_SETTINGS)
@@ -60,8 +67,8 @@ export function App() {
   /** Lecture de la base ; en cas d'échec, l'écran d'erreur remplace le contenu (aucune donnée n'est écrasée). */
   const reload = useCallback(async () => {
     try {
-      const [l, e, s, c, ce, r, rv] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions()])
-      setLots(l); setEvents(e); setSettings(s); setStocks(c); setStockEvents(ce); setRecipes(r); setRecipeVersions(rv); setLoadError(null)
+      const [l, e, s, c, ce, r, rv, ig, sm, sh] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions(), db().listIngredients(), db().listStockMoves(), db().listShopping()])
+      setLots(l); setEvents(e); setSettings(s); setStocks(c); setStockEvents(ce); setRecipes(r); setRecipeVersions(rv); setIngredients(ig); setStockMoves(sm); setShopping(sh); setLoadError(null)
       // Listes : seulement la dernière miniature de chaque lot (jamais les images complètes).
       db().latestThumbs(l.map(x => x.id)).then(setCovers).catch(() => setCovers(new Map()))
       return { lots: l, settings: s }
@@ -142,6 +149,11 @@ export function App() {
       await db().putLot(lot)
       await db().addEvent({ id: uid(), lotId: lot.id, at: lot.startedAt, type: 'demarrage', text })
       ok = true
+      // Stock : sortie des quantités du lot reliées à un ingrédient (le lot existe déjà si ceci échoue).
+      const used = consumption(lot, ingredients, uid)
+      if (used.length) {
+        try { await db().addStockMoves(used); setToast(consumptionText(used, ingredients)) } catch (err) { setToast(`Lot créé, stock non décompté : ${errText(err)}`) }
+      }
       let p = perm
       if (p === 'prompt') { p = await requestPermission(); setPerm(p) }
       await syncLotReminders(lot, advance())
@@ -219,6 +231,37 @@ export function App() {
     await guard('Événement non enregistré', async () => { await db().addCultureEvent({ ...e, id: uid(), cultureId }); await syncStock(cultureId) })
   }
 
+  /* ---- stock et liste de courses ---- */
+  async function addIngredient(value: Omit<Ingredient, 'id' | 'createdAt'>, initialQty?: number) {
+    let ok = false
+    const now = Date.now()
+    const item: Ingredient = { ...value, id: uid(), createdAt: now }
+    await guard('Ingrédient non enregistré', async () => {
+      await db().addIngredient(item, initialQty ? { id: uid(), ingredientId: item.id, at: now, delta: initialQty, reason: 'inventaire', note: 'Quantité de départ' } : null)
+      ok = true
+    })
+    return ok
+  }
+  async function stockMove(item: Ingredient, reason: 'achat' | 'perte' | 'inventaire', qty: number, note: string) {
+    let ok = false
+    await guard('Mouvement non enregistré', async () => {
+      const at = Date.now()
+      const m = reason === 'inventaire' ? inventoryMove(item, stockMoves, qty, { id: uid(), at }) : { id: uid(), ingredientId: item.id, at, delta: reason === 'achat' ? qty : -qty, reason }
+      if (m && note) m.note = m.note ? `${m.note} ${note}` : note
+      if (m) await db().addStockMoves([m])
+      else setToast('Compte identique au stock : rien à corriger.')
+      ok = true
+    })
+    return ok
+  }
+  async function shareShopping(lines: ReturnType<typeof shoppingList>['lines']) {
+    try {
+      const how = await shareText(shoppingText(lines, shopping, ingredients), 'Courses Fermentation Lab')
+      if (how === 'copie') setToast('Liste copiée dans le presse-papiers.')
+    } catch (err) { if (!isShareCancel(err)) setToast(`Partage impossible : ${errText(err)}`) }
+  }
+  const restock = useMemo(() => shoppingList(ingredients, stockMoves, [], recipes, recipeVersions).lines.length, [ingredients, stockMoves, recipes, recipeVersions])
+
   const backup: BackupActions = {
     async exportJson() {
       const now = Date.now()
@@ -226,8 +269,8 @@ export function App() {
       try {
         await shareTextFile(backupFileName(now, 'json'), JSON.stringify(buildBackup(data, now), null, 1), 'application/json', 'Sauvegarde Fermentation Lab')
       } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
-      const nl = data.lots.length, ne = data.events.length, nr = data.recipes.length
-      return `Export prêt : ${nl} lot${nl > 1 ? 's' : ''}, ${ne} événement${ne > 1 ? 's' : ''}${nr ? `, ${nr} recette${nr > 1 ? 's' : ''}` : ''}.`
+      const nl = data.lots.length, ne = data.events.length, nr = data.recipes.length, ni = data.ingredients.length
+      return `Export prêt : ${nl} lot${nl > 1 ? 's' : ''}, ${ne} événement${ne > 1 ? 's' : ''}${nr ? `, ${nr} recette${nr > 1 ? 's' : ''}` : ''}${ni ? `, ${ni} ingrédient${ni > 1 ? 's' : ''}` : ''}.`
     },
     async exportCsv() {
       const now = Date.now()
@@ -242,9 +285,9 @@ export function App() {
 
   /** Import en ajout seul (fichier choisi ou sauvegarde automatique). */
   async function applyImport(data: BackupData): Promise<string> {
-    const [l, e, c, ce, r, rv] = await Promise.all([db().listLots(), db().listEvents(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions()])
-    const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id), cultureIds: c.map(x => x.id), cultureEventIds: ce.map(x => x.id), recipeIds: r.map(x => x.id), recipeVersionIds: rv.map(x => x.id) })
-    await db().importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents, plan.recipes, plan.recipeVersions)
+    const [l, e, c, ce, r, rv, ig, sm, sh] = await Promise.all([db().listLots(), db().listEvents(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions(), db().listIngredients(), db().listStockMoves(), db().listShopping()])
+    const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id), cultureIds: c.map(x => x.id), cultureEventIds: ce.map(x => x.id), recipeIds: r.map(x => x.id), recipeVersionIds: rv.map(x => x.id), ingredientIds: ig.map(x => x.id), stockMoveIds: sm.map(x => x.id), shoppingIds: sh.map(x => x.id) })
+    await db().importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents, plan.recipes, plan.recipeVersions, { ingredients: plan.ingredients, stockMoves: plan.stockMoves, shopping: plan.shopping })
     // Installation vide : les réglages de la sauvegarde sont repris aussi.
     if (l.length === 0) await db().putSettings(data.settings)
     const fresh = await reload()
@@ -252,13 +295,14 @@ export function App() {
     const skipped = plan.skippedLots ? ` ${plan.skippedLots} lot${plan.skippedLots > 1 ? 's' : ''} déjà présent${plan.skippedLots > 1 ? 's' : ''}, ignoré${plan.skippedLots > 1 ? 's' : ''}.` : ''
     const hotel = (plan.cultures.length ? `, ${plan.cultures.length} culture${plan.cultures.length > 1 ? 's' : ''}` : '')
       + (plan.recipes.length ? `, ${plan.recipes.length} recette${plan.recipes.length > 1 ? 's' : ''}` : '')
+      + (plan.ingredients.length ? `, ${plan.ingredients.length} ingrédient${plan.ingredients.length > 1 ? 's' : ''}` : '')
     return `Import réussi : ${plan.lots.length} lot${plan.lots.length > 1 ? 's' : ''}${hotel} et ${plan.events.length} événement${plan.events.length > 1 ? 's' : ''} ajoutés.${skipped}`
   }
 
   /* ---- sauvegarde automatique quotidienne (deux fichiers alternés) ---- */
   const loadAll = async (): Promise<BackupData> => {
-    const [l, e, st, c, ce, r, rv] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions()])
-    return { lots: l, events: e, settings: st, cultures: c, cultureEvents: ce, recipes: r, recipeVersions: rv }
+    const [l, e, st, c, ce, r, rv, ig, sm, sh] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions(), db().listIngredients(), db().listStockMoves(), db().listShopping()])
+    return { lots: l, events: e, settings: st, cultures: c, cultureEvents: ce, recipes: r, recipeVersions: rv, ingredients: ig, stockMoves: sm, shopping: sh }
   }
   const refreshAuto = useCallback(async (extra?: Partial<AutoInfo>) => {
     try {
@@ -309,7 +353,7 @@ export function App() {
   const tab: Tab = 'from' in view ? view.from : view.name
   const go = (v: View) => { setView(v); window.scrollTo(0, 0) }
   // TalkBack : à chaque changement d'écran, le focus passe sur le titre (sinon il reste sur un bouton disparu).
-  const viewKey = view.name + ('id' in view ? `:${view.id}` : 'recipeId' in view ? `:${view.recipeId}` : '')
+  const viewKey = view.name + ('id' in view ? `:${view.id}` : 'recipeId' in view ? `:${view.recipeId}` : 'ingredientId' in view ? `:${view.ingredientId}` : '')
   const firstView = useRef(true)
   useEffect(() => {
     if (firstView.current) { firstView.current = false; return }
@@ -398,7 +442,22 @@ export function App() {
           if (ok) go({ name: 'detail', id: current.id, from: view.from })
         }} />
     )
-  } else if (view.name === 'recipes') content = <Recipes recipes={recipes} versions={recipeVersions} lots={lots} back={() => go({ name: view.from })} open={id => go({ name: 'recipe', recipeId: id, from: view.from })} onNew={() => go({ name: 'recipeEdit', from: view.from })} onStart={startRecipe} />
+  } else if (view.name === 'recipes') content = <Recipes recipes={recipes} versions={recipeVersions} lots={lots} back={() => go({ name: view.from })} open={id => go({ name: 'recipe', recipeId: id, from: view.from })} onNew={() => go({ name: 'recipeEdit', from: view.from })} onStart={startRecipe}
+    onStock={() => go({ name: 'stock', from: view.from })} onShopping={() => go({ name: 'shopping', from: view.from })} />
+  else if (view.name === 'stock') content = <Stock items={ingredients} moves={stockMoves} back={() => go({ name: 'recipes', from: view.from })} open={id => go({ name: 'ingredient', ingredientId: id, from: view.from })} onShopping={() => go({ name: 'shopping', from: view.from })} onAdd={addIngredient} />
+  else if (view.name === 'ingredient') {
+    const it = ingredients.find(x => x.id === view.ingredientId)
+    content = !it ? <Empty action={<button onClick={() => go({ name: 'stock', from: view.from })}>Retour</button>}>Cet ingrédient est introuvable.</Empty> : (
+      <IngredientDetail key={it.id} item={it} items={ingredients} moves={stockMoves} lots={lots} back={() => go({ name: 'stock', from: view.from })} openLot={id => go({ name: 'detail', id, from: view.from })}
+        onMove={(reason, qty, note) => stockMove(it, reason, qty, note)} onUpdate={async i => { await guard('Ingrédient non enregistré', () => db().putIngredient(i)) }} />
+    )
+  } else if (view.name === 'shopping') content = <Shopping items={ingredients} moves={stockMoves} recipes={recipes} versions={recipeVersions} lots={lots} extra={shopping} plan={plan} setPlan={setPlan}
+    back={() => go(view.from === 'today' ? { name: 'today' } : { name: 'recipes', from: view.from })} openStock={() => go({ name: 'stock', from: view.from })}
+    onBought={async (line, qty) => { const it = ingredients.find(x => x.id === line.ingredientId); if (it) await stockMove(it, 'achat', qty, 'Depuis la liste de courses') }}
+    onAddExtra={async text => { let ok = false; await guard('Ligne non enregistrée', async () => { await db().putShopping({ id: uid(), text, createdAt: Date.now() }); ok = true }); return ok }}
+    onToggleExtra={async x => { setShopping(list => list.map(y => (y.id === x.id ? { ...y, done: !x.done } : y))); await guard('Ligne non enregistrée', () => db().putShopping({ ...x, done: !x.done })) }}
+    onClearDone={async () => { await guard('Effacement impossible', () => db().deleteShopping(shopping.filter(x => x.done).map(x => x.id))) }}
+    onShare={shareShopping} />
   else if (view.name === 'recipe') {
     const r = recipes.find(x => x.id === view.recipeId)
     content = !r ? <Empty action={<button onClick={() => go({ name: 'recipes', from: view.from })}>Retour</button>}>Cette recette est introuvable.</Empty> : (
@@ -416,7 +475,7 @@ export function App() {
     content = <RecipeEditor key={`${view.recipeId}:${view.fromLotId}`} recipe={r} initial={initial} culture={view.culture} fromLot={lot} back={back} onSave={input => saveRecipe({ recipeId: r?.id, fromLotId: lot?.id }, input, view.from)} />
   } else if (view.name === 'new') content = <NewLot count={lots.length} stocks={stocks} suggest={c => suggestDuration(lots, byLot, c)} onCreate={create} onCancel={() => go({ name: view.from })}
     quick={<QuickRecipes recipes={recipes} versions={recipeVersions} lots={lots} onStart={startRecipe} onAll={() => go({ name: 'recipes', from: view.from })} />} />
-  else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} covers={covers} stocks={stocks} stockEvents={stockEvents} openHotel={() => go({ name: 'hotel', from: 'today' })} openStock={id => go({ name: 'culture', cultureId: id, from: 'today' })} />
+  else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} covers={covers} stocks={stocks} stockEvents={stockEvents} openHotel={() => go({ name: 'hotel', from: 'today' })} openStock={id => go({ name: 'culture', cultureId: id, from: 'today' })} restock={restock} openShopping={() => go({ name: 'shopping', from: 'today' })} />
   else if (view.name === 'hotel') content = <Hotel stocks={stocks} events={stockEvents} now={now} back={() => go({ name: view.from })} open={id => go({ name: 'culture', cultureId: id, from: view.from })} onCreate={createStock} />
   else if (view.name === 'culture') {
     const c = stocks.find(x => x.id === view.cultureId)

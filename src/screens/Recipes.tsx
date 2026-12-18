@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookMarked, Play, Plus } from 'lucide-react'
+import { BookMarked, Package, Play, Plus, ShoppingCart } from 'lucide-react'
 import { CULTURES } from '../profiles.ts'
 import { changesFromPrevious, DURATION_UNIT, formFrom, PARAM_FIELDS, PARAM_LABEL, readForm, startable, versionsOf, versionStats, versionSummary, type VersionContent, type VersionForm } from '../recipes.ts'
 import { fmtDate, fmtNum } from '../format.ts'
@@ -51,8 +51,9 @@ export function QuickRecipes({ recipes, versions, lots, onStart, onAll }: { reci
 }
 
 /** Liste des recettes. */
-export function Recipes({ recipes, versions, lots, back, open, onNew, onStart }: {
+export function Recipes({ recipes, versions, lots, back, open, onNew, onStart, onStock, onShopping }: {
   recipes: Recipe[]; versions: RecipeVersion[]; lots: Lot[]; back: () => void; open: (id: string) => void; onNew: () => void; onStart: (recipeId: string) => Promise<void>
+  onStock: () => void; onShopping: () => void
 }) {
   const active = startable(recipes, versions, lots)
   const retired = recipes.filter(r => r.archived).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
@@ -64,6 +65,10 @@ export function Recipes({ recipes, versions, lots, back, open, onNew, onStart }:
       <div className="head">
         <h1 style={{ fontSize: '1.5rem' }}>Recettes</h1>
         <button className="fab" aria-label="Nouvelle recette" onClick={onNew}><Plus size={24} /></button>
+      </div>
+      <div className="link-row">
+        <button className="link-btn" onClick={onStock}><Package size={16} aria-hidden="true" />Stock</button>
+        <button className="link-btn" onClick={onShopping}><ShoppingCart size={16} aria-hidden="true" />Liste de courses</button>
       </div>
       {recipes.length === 0
         ? <Empty icon={<BookMarked size={40} />} action={<button onClick={onNew}>Créer une recette</button>}>Aucune recette.<br />Une recette garde tes quantités, ta température et ta durée cible ; chaque modification crée une nouvelle version, et chaque lot retient la version utilisée.</Empty>

@@ -1,9 +1,9 @@
 import { DB_VERSION, upgrade } from './migrations.ts'
 import { normalizeSettings } from './settings.ts'
-import type { CultureEvent, CultureStock, Lot, LotEvent, Photo, Recipe, RecipeVersion, Settings } from './types.ts'
+import type { CultureEvent, CultureStock, Ingredient, Lot, LotEvent, Photo, Recipe, RecipeVersion, Settings, ShoppingItem, StockMove } from './types.ts'
 
 export const DB_NAME = 'fermentation-lab'
-type StoreName = 'lots' | 'events' | 'settings' | 'cultures' | 'cultureEvents' | 'photos' | 'thumbs' | 'recipes' | 'recipeVersions'
+type StoreName = 'lots' | 'events' | 'settings' | 'cultures' | 'cultureEvents' | 'photos' | 'thumbs' | 'recipes' | 'recipeVersions' | 'ingredients' | 'stockMoves' | 'shopping'
 
 /**
  * Accès à la base. La fabrique IndexedDB est injectable pour les tests (fake-indexeddb sous Node).
@@ -43,10 +43,13 @@ export function createDb(factory: IDBFactory = globalThis.indexedDB, name = DB_N
   }
 
   /** Import : ajout seul (`add`), lots et événements dans une même transaction : tout ou rien. */
-  async function importData(lots: Lot[], events: LotEvent[], cultures: CultureStock[] = [], cultureEvents: CultureEvent[] = [], recipes: Recipe[] = [], recipeVersions: RecipeVersion[] = []): Promise<void> {
+  async function importData(lots: Lot[], events: LotEvent[], cultures: CultureStock[] = [], cultureEvents: CultureEvent[] = [], recipes: Recipe[] = [], recipeVersions: RecipeVersion[] = [], stock: { ingredients?: Ingredient[]; stockMoves?: StockMove[]; shopping?: ShoppingItem[] } = {}): Promise<void> {
     const db = await open()
     return new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(['lots', 'events', 'cultures', 'cultureEvents', 'recipes', 'recipeVersions'], 'readwrite')
+      const tx = db.transaction(['lots', 'events', 'cultures', 'cultureEvents', 'recipes', 'recipeVersions', 'ingredients', 'stockMoves', 'shopping'], 'readwrite')
+      for (const x of stock.ingredients ?? []) tx.objectStore('ingredients').add(x)
+      for (const x of stock.stockMoves ?? []) tx.objectStore('stockMoves').add(x)
+      for (const x of stock.shopping ?? []) tx.objectStore('shopping').add(x)
       for (const r of recipes) tx.objectStore('recipes').add(r)
       for (const v of recipeVersions) tx.objectStore('recipeVersions').add(v)
       for (const l of lots) tx.objectStore('lots').add(l)
@@ -107,8 +110,30 @@ export function createDb(factory: IDBFactory = globalThis.indexedDB, name = DB_N
     return () => undefined
   })
 
+  /** Mouvements de stock en ajout seul, tous ou aucun. */
+  const addStockMoves = (moves: StockMove[]) => tx(['stockMoves'], 'readwrite', t => {
+    for (const m of moves) t.objectStore('stockMoves').add(m)
+    return () => undefined
+  })
+  /** Nouvel ingrédient et sa quantité de départ, ensemble. */
+  const addIngredient = (i: Ingredient, initial: StockMove | null) => tx(['ingredients', 'stockMoves'], 'readwrite', t => {
+    t.objectStore('ingredients').add(i)
+    if (initial) t.objectStore('stockMoves').add(initial)
+    return () => undefined
+  })
+
   return {
     importData,
+    addStockMoves,
+    addIngredient,
+    listIngredients: () => run<Ingredient[]>('ingredients', 'readonly', s => s.getAll()),
+    /** Modifier ou retirer un ingrédient (la quantité, elle, ne change que par mouvements). */
+    putIngredient: (i: Ingredient) => run('ingredients', 'readwrite', s => s.put(i)),
+    listStockMoves: () => run<StockMove[]>('stockMoves', 'readonly', s => s.getAll()),
+    listShopping: () => run<ShoppingItem[]>('shopping', 'readonly', s => s.getAll()),
+    putShopping: (x: ShoppingItem) => run('shopping', 'readwrite', s => s.put(x)),
+    /** Seules les lignes libres de la liste de courses se suppriment (notes jetables, pas des données de suivi). */
+    deleteShopping: (ids: string[]) => tx(['shopping'], 'readwrite', t => { for (const id of ids) t.objectStore('shopping').delete(id); return () => undefined }),
     addRecipe,
     listRecipes: () => run<Recipe[]>('recipes', 'readonly', s => s.getAll()),
     /** Renommer ou retirer une recette (ses versions ne changent pas). */

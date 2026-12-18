@@ -41,5 +41,17 @@ export async function shareBinaryFile(name: string, bytes: Uint8Array, mime: str
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+/**
+ * Partage un texte court (liste de courses). Sur Android : feuille de partage (messagerie, notes).
+ * Dans le navigateur : partage du système s'il existe, sinon copie dans le presse-papiers.
+ * Renvoie 'copie' quand le texte a seulement été copié.
+ */
+export async function shareText(text: string, title: string): Promise<'partage' | 'copie'> {
+  if (Capacitor.isNativePlatform()) { await Share.share({ title, text, dialogTitle: title }); return 'partage' }
+  if (typeof navigator.share === 'function') { await navigator.share({ title, text }); return 'partage' }
+  await navigator.clipboard.writeText(text)
+  return 'copie'
+}
+
 /** Partage annulé par l'utilisateur : pas une erreur à afficher. */
-export const isShareCancel = (e: unknown) => /cancel/i.test(e instanceof Error ? e.message : String(e))
+export const isShareCancel = (e: unknown) => (e instanceof Error && e.name === 'AbortError') || /cancel/i.test(e instanceof Error ? e.message : String(e))

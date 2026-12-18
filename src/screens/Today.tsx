@@ -5,9 +5,10 @@ import { computeStatus, sortByUrgency } from '../status.ts'
 import { Empty, LotCard } from '../ui.tsx'
 import type { CultureEvent, CultureStock, Lot, LotEvent, Photo } from '../types.ts'
 
-export function Today({ lots, events, now, open, onNew, covers, stocks, stockEvents, openHotel, openStock }: {
+export function Today({ lots, events, now, open, onNew, covers, stocks, stockEvents, openHotel, openStock, restock = 0, openShopping }: {
   lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void; covers: Map<string, Photo>
   stocks: CultureStock[]; stockEvents: CultureEvent[]; openHotel: () => void; openStock: (id: string) => void
+  restock?: number; openShopping?: () => void
 }) {
   const activeStocks = stocks.filter(s => !s.retired)
   const hungry = sortStocks(activeStocks, stockEvents, now).filter(s => feedStatus(s, stockEvents, now).late)
@@ -43,6 +44,9 @@ export function Today({ lots, events, now, open, onNew, covers, stocks, stockEve
       </button></h2>
       {hungry.map(s => <StockCard key={s.id} c={s} events={stockEvents} now={now} onOpen={() => openStock(s.id)} />)}
       {activeStocks.length === 0 && <p className="meta">Aucune culture enregistrée. Ajoute ton SCOBY ou tes grains pour un rappel de nourrissage.</p>}
+      {restock > 0 && openShopping && <h2 className="section section-h"><button className="section section-link" onClick={openShopping}>
+        <span>Courses · {restock} ingrédient{restock > 1 ? 's' : ''} à racheter</span><ChevronRight size={16} aria-hidden="true" />
+      </button></h2>}
     </>
   )
 }

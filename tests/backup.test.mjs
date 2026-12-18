@@ -153,3 +153,38 @@ test('recettes : validation avec messages clairs', () => {
   assert.throws(bad(o => { o.recipeVersions[1].n = 1 }), /même numéro pour une recette \(r1, version 1\)/)
   assert.throws(bad(o => { o.lots[0].recipeVersionId = 3 }), /champ facultatif invalide/)
 })
+
+const ingredients = [{ id: 'i1', name: 'Thé noir', unit: 'g', use: 'teaG', minQty: 50, packSize: 100, createdAt: 0 }, { id: 'i2', name: 'Bouchons', unit: 'pièce', createdAt: 0, archived: true }]
+const stockMoves = [{ id: 'm1', ingredientId: 'i1', at: 0, delta: 200, reason: 'inventaire', note: 'Quantité de départ' }, { id: 'm2', ingredientId: 'i1', at: 1, delta: -8, reason: 'lot', lotId: 'k' }]
+const shopping = [{ id: 's1', text: 'Bouteilles', createdAt: 3, done: true }]
+const withStock = () => JSON.stringify(buildBackup({ lots, events, cultures, cultureEvents, settings, ingredients, stockMoves, shopping }, Date.UTC(2026, 11, 18)))
+
+test('stock : export → import dans une installation vide, puis réimport sans doublon', async () => {
+  const data = parseBackup(withStock())
+  assert.deepEqual([data.ingredients, data.stockMoves, data.shopping], [ingredients, stockMoves, shopping])
+  const db = createDb(new IDBFactory(), 'vide-s')
+  const plan = planImport(data, { lotIds: [], eventIds: [] })
+  await db.importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents, plan.recipes, plan.recipeVersions, { ingredients: plan.ingredients, stockMoves: plan.stockMoves, shopping: plan.shopping })
+  assert.deepEqual((await db.listIngredients()).sort((a, b) => a.id.localeCompare(b.id)), ingredients)
+  assert.deepEqual((await db.listStockMoves()).sort((a, b) => a.at - b.at), stockMoves)
+  assert.deepEqual(await db.listShopping(), shopping)
+  const again = planImport(data, { lotIds: lots.map(l => l.id), eventIds: events.map(e => e.id), ingredientIds: ['i1', 'i2'], stockMoveIds: ['m1', 'm2'], shoppingIds: ['s1'] })
+  assert.deepEqual([again.ingredients, again.stockMoves, again.shopping], [[], [], []])
+  await db.close()
+})
+
+test('sauvegarde antérieure au stock : acceptée, listes vides', () => {
+  const data = parseBackup(json())
+  assert.deepEqual([data.ingredients, data.stockMoves, data.shopping], [[], [], []])
+})
+
+test('stock : validation avec messages clairs', () => {
+  const bad = mut => { const o = JSON.parse(withStock()); mut(o); return () => parseBackup(JSON.stringify(o)) }
+  assert.throws(bad(o => { o.ingredients[0].unit = 'kg' }), /Ingrédient n° 1 : unité inconnue « kg »/)
+  assert.throws(bad(o => { o.ingredients[1].use = 'farine' }), /Ingrédient n° 2 : champ facultatif invalide/)
+  assert.throws(bad(o => { o.stockMoves[1].ingredientId = 'zz' }), /Mouvement de stock n° 2 : ingrédient associé introuvable/)
+  assert.throws(bad(o => { o.stockMoves[0].reason = 'vol' }), /Mouvement de stock n° 1 : date, quantité ou motif invalide/)
+  assert.throws(bad(o => { o.stockMoves[1].id = 'm1' }), /Mouvement de stock en double dans le fichier \(m1\)/)
+  assert.throws(bad(o => { o.shopping[0].text = 3 }), /Ligne de courses n° 1 : format invalide/)
+  assert.throws(bad(o => { o.ingredients = {} }), /stock ou liste de courses illisible/)
+})
