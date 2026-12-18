@@ -1,10 +1,27 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { BellOff, BellRing, ChevronLeft } from 'lucide-react'
 import { CULTURES } from './profiles.ts'
-import { computeStatus, formatDuration, lastMeasure } from './status.ts'
+import { computeStatus, formatDuration, lastValue } from './status.ts'
 import { fmtNum } from './format.ts'
 import type { PermState } from './notify.ts'
-import type { Lot, LotEvent } from './types.ts'
+import type { Lot, LotEvent, Photo } from './types.ts'
+
+/** URL temporaire d'un Blob, libérée au démontage (pas de fuite mémoire dans les listes). */
+export function useBlobUrl(blob: Blob | undefined): string | undefined {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    if (!blob) { setUrl(undefined); return }
+    const u = URL.createObjectURL(blob)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [blob])
+  return url
+}
+
+function Cover({ photo }: { photo: Photo }) {
+  const url = useBlobUrl(photo.blob)
+  return <span className="cover">{url && <img src={url} alt="" width={photo.width} height={photo.height} loading="lazy" decoding="async" />}</span>
+}
 
 export function Back({ onClick }: { onClick: () => void }) {
   return <button className="back" onClick={onClick}><ChevronLeft size={20} />Retour</button>
@@ -14,19 +31,21 @@ export function Empty({ icon, children, action }: { icon?: ReactNode; children: 
   return <div className="empty">{icon}<div>{children}</div>{action}</div>
 }
 
-export function LotCard({ lot, events, now, onOpen }: { lot: Lot; events: LotEvent[]; now: number; onOpen: () => void }) {
+export function LotCard({ lot, events, now, onOpen, cover }: { lot: Lot; events: LotEvent[]; now: number; onOpen: () => void; cover?: Photo }) {
   const st = computeStatus(lot, events, now)
   const c = CULTURES[lot.culture]
-  const m = lastMeasure(events)
+  // Dernière valeur connue de chaque grandeur (une mesure peut ne porter que le pH).
+  const ph = lastValue(events, 'ph')
+  const temp = lastValue(events, 'tempC')
   const meta = [
-    m?.ph != null ? `pH ${fmtNum(m.ph)}` : 'pas encore de mesure',
-    m?.tempC != null ? `${fmtNum(m.tempC)} °C` : `${fmtNum(lot.tempC)} °C prévus`,
+    ph != null ? `pH ${fmtNum(ph)}` : 'pas encore de mesure',
+    temp != null ? `${fmtNum(temp)} °C` : `${fmtNum(lot.tempC)} °C prévus`,
     st.nextAt ? `dans ${formatDuration((st.nextAt - now) / 3_600_000)}` : null,
   ].filter(Boolean).join('  ·  ')
   return (
     <button className="card lot" onClick={onOpen}>
       <div className="row">
-        <span className="dot" style={{ background: c.color }} />
+        {cover ? <Cover photo={cover} /> : <span className="dot" style={{ background: c.color }} />}
         <div className="grow"><div className="t">{lot.name}</div><div className="s">{c.label} · {lot.archived ? `${new Date(lot.endedAt ?? lot.startedAt).toLocaleDateString('fr-FR')}` : formatDuration(st.elapsedH)}</div></div>
         <span className={`pill ${st.tone}`}>{st.label}</span>
       </div>

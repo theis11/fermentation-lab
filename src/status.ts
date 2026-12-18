@@ -3,7 +3,7 @@ import type { Lot, LotEvent } from './types.ts'
 export type Tone = 'ok' | 'info' | 'danger' | 'muted'
 
 export interface Status {
-  key: 'running' | 'ready' | 'late' | 'f2' | 'fridge' | 'done'
+  key: 'over' | 'running' | 'ready' | 'late' | 'f2' | 'fridge' | 'done'
   label: string
   tone: Tone
   /** 0 à 1 */
@@ -48,7 +48,11 @@ export function computeStatus(lot: Lot, events: LotEvent[], now: number): Status
 
   if (lot.stage === 'done') return { key: 'done', label: lot.failed ? 'Raté' : 'Terminé', tone: 'muted', progress: 1, elapsedH, flags, nextAt: null }
   if (lot.stage === 'fridge') return { key: 'fridge', label: 'Au frais', tone: 'info', progress: 1, elapsedH, flags, nextAt: null }
+  // Alerte « trop fermenté » : la dernière mesure passe sous le seuil du produit pendant une fermentation.
+  if (flags.includes('too-acid')) return { key: 'over', label: 'Trop fermenté', tone: 'danger', progress: 1, elapsedH, flags, nextAt: null }
   if (lot.stage === 'f2') return { key: 'f2', label: 'Seconde fermentation', tone: 'info', progress: Math.min(1, elapsedH / 48), elapsedH, flags, nextAt: null }
+
+  if (lot.continuous) return { key: 'running', label: 'En continu', tone: 'info', progress: 0, elapsedH, flags, nextAt: null }
 
   const readyAt = lot.stageStartedAt + p.minHours * H
   const lateAt = lot.stageStartedAt + p.maxHours * H
@@ -57,7 +61,7 @@ export function computeStatus(lot: Lot, events: LotEvent[], now: number): Status
   return { key: 'late', label: 'Contrôle en retard', tone: 'danger', progress: 1, elapsedH, flags, nextAt: null }
 }
 
-const RANK: Record<Status['key'], number> = { late: 0, ready: 1, running: 2, f2: 3, fridge: 4, done: 5 }
+const RANK: Record<Status['key'], number> = { over: 0, late: 1, ready: 2, running: 3, f2: 4, fridge: 5, done: 6 }
 
 /** Ordre de l'écran Aujourd'hui : le plus urgent d'abord. */
 export function sortByUrgency<T extends { status: Status }>(items: T[]): T[] {

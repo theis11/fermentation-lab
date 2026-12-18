@@ -1,6 +1,9 @@
 import type { Settings, ThemeChoice } from './types.ts'
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', reminderAdvanceH: 2 }
+export const DEFAULT_SETTINGS: Settings = { theme: 'system', reminderAdvanceH: 2, q10: 2.5 }
+
+/** Choix du facteur Q10 (sensibilité à la température de l'estimation). */
+export const Q10_CHOICES = [1.5, 2, 2.5, 3, 3.5] as const
 
 /** Choix proposés dans les réglages (heures). 0 : pas de rappel « bientôt prêt ». */
 export const ADVANCE_CHOICES = [0, 1, 2, 3, 6, 12] as const
@@ -14,7 +17,8 @@ export function normalizeSettings(raw: unknown): Settings {
   const adv = typeof r.reminderAdvanceH === 'number' && Number.isFinite(r.reminderAdvanceH)
     ? Math.min(48, Math.max(0, r.reminderAdvanceH))
     : DEFAULT_SETTINGS.reminderAdvanceH
-  return { theme, reminderAdvanceH: adv }
+  const q10 = typeof r.q10 === 'number' && Number.isFinite(r.q10) ? Math.min(4, Math.max(1, r.q10)) : DEFAULT_SETTINGS.q10
+  return { theme, reminderAdvanceH: adv, q10 }
 }
 
 /** Thème effectivement appliqué. */

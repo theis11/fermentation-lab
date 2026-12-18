@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { planFullSync, planLotSync, reminderId, TEST_ID, type SyncPlan } from './reminders.ts'
-import type { Lot } from './types.ts'
+import { cultureReminderId, planCultureSync, planFullSync, planLotSync, reminderId, TEST_ID, type SyncPlan } from './reminders.ts'
+import type { CultureEvent, CultureStock, Lot } from './types.ts'
 
 /**
  * granted : autorisées.
@@ -55,7 +55,7 @@ async function apply(plan: SyncPlan): Promise<number> {
       title: r.title,
       body: r.body,
       actionTypeId: 'LOT',
-      extra: { lotId: r.lotId },
+      extra: r.lotId ? { lotId: r.lotId } : { cultureId: r.cultureId },
       schedule: { at: new Date(r.at), allowWhileIdle: true },
     })),
   })
@@ -69,34 +69,43 @@ export async function syncLotReminders(lot: Lot, advanceH: number): Promise<numb
 }
 
 /** Reprogramme tout : au lancement (filet de sécurité après redémarrage du téléphone) et après un réglage. */
-export async function syncAllReminders(lots: Lot[], advanceH: number): Promise<number> {
+export async function syncAllReminders(lots: Lot[], advanceH: number, cultures: CultureStock[] = [], cultureEvents: CultureEvent[] = []): Promise<number> {
   if (!native()) return 0
   const { notifications } = await LocalNotifications.getPending()
-  return apply(planFullSync(lots, notifications.map(n => n.id), Date.now(), advanceH))
+  return apply(planFullSync(lots, notifications.map(n => n.id), Date.now(), advanceH, cultures, cultureEvents))
 }
+
+/** Remplace le rappel de nourrissage d'une culture. */
+export async function syncCultureReminders(c: CultureStock, events: CultureEvent[]): Promise<number> {
+  if (!native()) return 0
+  return apply(planCultureSync(c, events, Date.now()))
+}
+
+export type ActionTarget = { lotId: string } | { cultureId: string }
 
 /**
  * Boutons « Fait » et « Reporter 1 h » dans la notification.
  * « Fait » appelle `onDone` (l'application l'inscrit au journal du lot).
  */
-export async function setupActions(onDone: (lotId: string, at: number) => void | Promise<void>): Promise<void> {
+export async function setupActions(onDone: (target: ActionTarget, at: number) => void | Promise<void>): Promise<void> {
   if (!native()) return
   await LocalNotifications.registerActionTypes({
     types: [{ id: 'LOT', actions: [{ id: 'done', title: 'Fait' }, { id: 'snooze', title: 'Reporter 1 h' }] }],
   })
   await LocalNotifications.removeAllListeners()
   await LocalNotifications.addListener('localNotificationActionPerformed', async ev => {
-    const lotId = (ev.notification.extra as { lotId?: string } | undefined)?.lotId
-    if (!lotId) return
-    if (ev.actionId === 'done') return onDone(lotId, Date.now())
+    const extra = (ev.notification.extra ?? {}) as { lotId?: string; cultureId?: string }
+    const target: ActionTarget | null = extra.lotId ? { lotId: extra.lotId } : extra.cultureId ? { cultureId: extra.cultureId } : null
+    if (!target) return
+    if (ev.actionId === 'done') return onDone(target, Date.now())
     if (ev.actionId !== 'snooze') return
     await LocalNotifications.schedule({
       notifications: [{
-        id: reminderId(lotId, 'snooze'),
+        id: 'lotId' in target ? reminderId(target.lotId, 'snooze') : cultureReminderId(target.cultureId, 'snooze'),
         title: ev.notification.title ?? 'Fermentation Lab',
         body: ev.notification.body ?? 'Rappel reporté.',
         actionTypeId: 'LOT',
-        extra: { lotId },
+        extra,
         schedule: { at: new Date(Date.now() + 3_600_000), allowWhileIdle: true },
       }],
     })

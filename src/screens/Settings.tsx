@@ -1,13 +1,30 @@
-import { useEffect, useState } from 'react'
-import { Bell } from 'lucide-react'
-import { ADVANCE_CHOICES } from '../settings.ts'
+import { useEffect, useRef, useState } from 'react'
+import { Bell, Download, FileSpreadsheet, Upload } from 'lucide-react'
+import { ADVANCE_CHOICES, Q10_CHOICES } from '../settings.ts'
 import { exactAlarmState, openExactAlarmSetting, requestPermission, scheduleTest, type PermState } from '../notify.ts'
 import { PermissionBanner } from '../ui.tsx'
 import type { Settings as S, ThemeChoice } from '../types.ts'
 
 const THEMES: [ThemeChoice, string][] = [['system', 'Système'], ['light', 'Clair'], ['dark', 'Sombre']]
 
-export function Settings({ settings, perm, onPerm, onChange }: { settings: S; perm: PermState; onPerm: (p: PermState) => void; onChange: (s: S) => Promise<void> }) {
+export interface BackupActions {
+  exportJson: () => Promise<string>
+  exportCsv: () => Promise<string>
+  importFile: (text: string) => Promise<string>
+}
+
+export function Settings({ settings, perm, onPerm, onChange, backup }: { settings: S; perm: PermState; onPerm: (p: PermState) => void; onChange: (s: S) => Promise<void>; backup: BackupActions }) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [backupMsg, setBackupMsg] = useState<{ text: string; error: boolean } | null>(null)
+  async function runBackup(fn: () => Promise<string>) {
+    try { setBackupMsg({ text: await fn(), error: false }) } catch (e) { setBackupMsg({ text: e instanceof Error ? e.message : String(e), error: true }) }
+  }
+  async function onFile(f: File | undefined) {
+    if (!f) return
+    if (fileRef.current) fileRef.current.value = ''
+    if (f.size > 50 * 1024 * 1024) return setBackupMsg({ text: 'Fichier trop volumineux pour une sauvegarde (plus de 50 Mo).', error: true })
+    await runBackup(async () => backup.importFile(await f.text()))
+  }
   const [msg, setMsg] = useState('')
   const [exact, setExact] = useState<'granted' | 'denied' | 'unknown'>('unknown')
   useEffect(() => { if (perm === 'granted') exactAlarmState().then(setExact) }, [perm])
@@ -49,10 +66,32 @@ export function Settings({ settings, perm, onPerm, onChange }: { settings: S; pe
       <div className="status">{msg}</div>
 
       <div className="card">
+        <h2>Estimation de fin</h2>
+        <p>Sensibilité à la température (Q10) : de combien la fermentation accélère pour 10 °C de plus. 2,5 par défaut.</p>
+        <label className="field" style={{ marginTop: 12 }}>Facteur Q10
+          <select value={settings.q10} onChange={e => onChange({ ...settings, q10: Number(e.target.value) })}>
+            {Q10_CHOICES.map(q => <option key={q} value={q}>{String(q).replace('.', ',')}{q === 2.5 ? ' (par défaut)' : ''}</option>)}
+          </select>
+        </label>
+        <p className="meta">Estimation indicative : le facteur réel varie selon la température et la culture.</p>
+      </div>
+
+      <div className="card">
         <h2>Thème</h2>
         <div className="seg" role="radiogroup" aria-label="Thème">
           {THEMES.map(([k, l]) => <button key={k} role="radio" aria-checked={settings.theme === k} className={settings.theme === k ? 'on' : ''} onClick={() => onChange({ ...settings, theme: k })}>{l}</button>)}
         </div>
+      </div>
+      <div className="card">
+        <h2>Sauvegarde</h2>
+        <p>Export manuel de tes lots et mesures (sans les photos). L’import ajoute ce qui manque, sans rien écraser.</p>
+        <div className="btns">
+          <button onClick={() => runBackup(backup.exportJson)}><Download size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Exporter (JSON)</button>
+          <button onClick={() => runBackup(backup.exportCsv)}><FileSpreadsheet size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Exporter les mesures (CSV)</button>
+          <button onClick={() => fileRef.current?.click()}><Upload size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Importer une sauvegarde</button>
+        </div>
+        <input ref={fileRef} type="file" accept="application/json,.json,text/plain" hidden aria-label="Fichier de sauvegarde" onChange={e => onFile(e.target.files?.[0])} />
+        {backupMsg && <p className={backupMsg.error ? 'warn' : 'meta'} role={backupMsg.error ? 'alert' : 'status'} style={{ marginTop: 10 }}>{backupMsg.text}</p>}
       </div>
       <p className="meta">Durées et seuils de pH : valeurs par défaut indicatives, pas un avis médical.</p>
     </>

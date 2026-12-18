@@ -1,9 +1,9 @@
 # Modèle de données
 
-Stockage IndexedDB, base `fermentation-lab`, versionnée (migrations dans `src/migrations.ts` ; v1 : lots et journal ; v2 : réglages, `params` et `archived` des lots). Journal d'événements en ajout seul : l'état d'un lot est dérivé des événements et de l'heure.
+Stockage IndexedDB, base `fermentation-lab`, versionnée (migrations dans `src/migrations.ts` ; v1 : lots et journal ; v2 : réglages, `params` et `archived` des lots ; v3 : hôtel de cultures `cultures` et `cultureEvents` ; v4 : photos `photos` (image réduite, Blob JPEG ≤ 1600 px) et `thumbs` (miniature ≤ 320 px, index `lotAt` = [lotId, at]), jamais en base64). Journal d'événements en ajout seul : l'état d'un lot est dérivé des événements et de l'heure.
 
 ## Entités
-- **Culture** : id, type (scoby, grains-kefir, starter-yaourt), nom, origine, créée le, notes.
+- **Culture** : id, type (scoby, grains-kefir, starter-yaourt), nom, origine, créée le, notes. Implémentée en phase 2 (`CultureStock`) avec l'intervalle de nourrissage et l'indicateur « retirée » ; son historique (création, nourrissage, pesée, note, retrait) est dans `cultureEvents`. Rappel de nourrissage : identifiant déterministe `culture:<id>:feed`.
 - **Lot** : id, culture (kombucha, kefir, yaourt), nom, démarré le, paramètres (volume, sucre, thé, poids du SCOBY, poids des grains, volume de lait, température prévue), profil copié au démarrage (durées cibles, seuils), cultureId, archivé.
 - **Événement** : id, lotId, date, type (demarrage, mesure, note, photo, etape, nourrissage, recolte, echec), données.
 - **Mesure** (données d'un événement) : pH, température, note de pellicule et poids du SCOBY (kombucha).
@@ -18,7 +18,8 @@ Yaourt : chauffe, incubation, prêt à refroidir, au frais, terminé.
 Le statut est calculé par une fonction pure testée (`computeStatus(lot, events, now)`).
 
 ## Estimation de fin
-Jours cinétiques : somme par jour d'un facteur `Q10^((T - Tref) / 10)` avec Q10 d'environ 2,5 par défaut. Résultat affiché comme fourchette, étiqueté « indicatif ». Le facteur n'est pas constant selon la température : ne jamais présenter l'estimation comme exacte.
+Jours cinétiques : somme par jour d'un facteur `Q10^((T - Tref) / 10)` avec Q10 d'environ 2,5 par défaut.
+Implémentation : `src/estimate.ts`, intégrée heure par heure (température constante entre deux mesures, température prévue avant la première) ; Tref = `profile.refTempC` (24 °C kombucha, 22 °C kéfir, 42 °C yaourt) ; Q10 réglable dans les Réglages. Résultat affiché comme fourchette, étiqueté « indicatif ». Le facteur n'est pas constant selon la température : ne jamais présenter l'estimation comme exacte.
 
 ## Seuils de pH par défaut
 Kombucha : après la durée minimale de première fermentation, un pH au-dessus de 4,2 est signalé (4,6 en repli plus souple) ; un pH sous 3,0 est signalé comme très acide. Kéfir et yaourt : pH au-dessus de 4,6 après la durée minimale. Les valeurs viennent du document d'audit ; elles divergent selon les autorités, donc réglables.

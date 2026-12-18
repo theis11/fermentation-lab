@@ -8,6 +8,8 @@ export interface Profile {
   phMaxReady: number | null
   /** pH en dessous duquel le produit est signalé comme très acide. */
   phTooAcid: number | null
+  /** Température à laquelle les durées s'appliquent (°C) ; absente sur les lots de la phase 1. */
+  refTempC?: number
 }
 
 /** Paramètres saisis au démarrage. Tous facultatifs. */
@@ -40,9 +42,18 @@ export interface Lot {
   archived: boolean
   failed?: boolean
   endedAt?: number
+  /** Kéfir : fermentation continue, sans durée limite. */
+  continuous?: boolean
+  /** Fin de la première étape (enregistrée au passage à l'étape suivante). */
+  f1EndedAt?: number
+  /** Culture de l'hôtel utilisée pour ce lot. */
+  cultureId?: string
+  /** Lot raté : raison (liste FAIL_REASONS) et note libre. */
+  failReason?: string
+  failNote?: string
 }
 
-export type EventType = 'demarrage' | 'mesure' | 'note' | 'etape' | 'echec'
+export type EventType = 'demarrage' | 'mesure' | 'note' | 'photo' | 'etape' | 'nourrissage' | 'recolte' | 'echec'
 
 export interface LotEvent {
   id: string
@@ -55,6 +66,8 @@ export interface LotEvent {
   scobyG?: number
   /** Kombucha : note de pellicule. */
   pellicle?: string
+  /** Événement « photo » : identifiant de la photo (magasins photos et thumbs). */
+  photoId?: string
   text?: string
 }
 
@@ -64,4 +77,37 @@ export interface Settings {
   theme: ThemeChoice
   /** Avance du rappel « bientôt prêt », en heures. 0 désactive ce rappel. */
   reminderAdvanceH: number
+  /** Facteur Q10 de l'estimation de fin. */
+  q10: number
 }
+
+/** Hôtel de cultures : SCOBY, grains de kéfir, ferment à yaourt. */
+export type StockType = 'scoby' | 'grains-kefir' | 'starter-yaourt'
+
+export interface CultureStock {
+  id: string
+  type: StockType
+  name: string
+  origin?: string
+  createdAt: number
+  notes?: string
+  /** Rappel de nourrissage tous les N jours ; absent : pas de rappel. */
+  feedEveryDays?: number
+  /** Culture retirée de l'hôtel (donnée, perdue…) : conservée pour l'historique. */
+  retired?: boolean
+}
+
+export type CultureEventType = 'creation' | 'nourrissage' | 'pesee' | 'note' | 'retrait'
+
+export interface CultureEvent {
+  id: string
+  cultureId: string
+  at: number
+  type: CultureEventType
+  weightG?: number
+  text?: string
+}
+
+/** Photo d'un lot. L'image (réduite) et sa miniature sont dans deux magasins distincts. */
+export interface PhotoMeta { id: string; lotId: string; at: number; width: number; height: number }
+export interface Photo extends PhotoMeta { blob: Blob }

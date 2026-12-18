@@ -3,7 +3,12 @@ import { Plus } from 'lucide-react'
 import { CULTURES } from '../profiles.ts'
 import { computeStatus, formatDuration, lastValue } from '../status.ts'
 import { fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../format.ts'
+import { estimateEnd, formatEstimate } from '../estimate.ts'
 import { Back } from '../ui.tsx'
+import { LotChart } from '../Chart.tsx'
+import { FAIL_REASONS } from '../lots.ts'
+import { QuickEntry } from './QuickEntry.tsx'
+import { LotPhotos } from './Photos.tsx'
 import type { Culture, Lot, LotEvent, Stage } from '../types.ts'
 
 const NEXT: Record<Culture, Partial<Record<Stage, { to: Stage; label: string }>>> = {
@@ -13,6 +18,7 @@ const NEXT: Record<Culture, Partial<Record<Stage, { to: Stage; label: string }>>
 }
 
 function describe(e: LotEvent): string {
+  if (e.type === 'photo') return e.text ?? 'Photo ajoutée'
   if (e.type !== 'mesure') return e.text ?? ''
   return [
     e.ph != null ? `pH ${fmtNum(e.ph)}` : null,
@@ -23,14 +29,20 @@ function describe(e: LotEvent): string {
   ].filter(Boolean).join(' · ')
 }
 
-export function Detail({ lot, events, now, back, onAddMeasure, onStage, onFail, onStartDate }: {
-  lot: Lot; events: LotEvent[]; now: number; back: () => void
+export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, photoVersion, onAddPhoto, onDeletePhoto, onStage, onFail, onStartDate }: {
+  lot: Lot; events: LotEvent[]; now: number; q10: number; back: () => void
   onAddMeasure: () => void
+  photoVersion: number
+  onAddPhoto: (f: File) => Promise<void>
+  onDeletePhoto: (id: string) => Promise<void>
+  onQuickSave: (e: Omit<LotEvent, 'id'>) => Promise<boolean>
   onStage: (to: Stage) => Promise<void>
-  onFail: () => Promise<void>
+  onFail: (reason: string, note: string) => Promise<void>
   onStartDate: (t: number) => Promise<string | null>
 }) {
   const st = computeStatus(lot, events, now)
+  // Trop fermenté : une fin « à venir » n'a plus de sens, l'estimation est masquée.
+  const est = st.key === 'over' ? null : estimateEnd(lot, events, now, q10)
   const c = CULTURES[lot.culture]
   const ph = lastValue(events, 'ph')
   const temp = lastValue(events, 'tempC')
@@ -41,6 +53,10 @@ export function Detail({ lot, events, now, back, onAddMeasure, onStage, onFail, 
   const [editing, setEditing] = useState(false)
   const [start, setStart] = useState(toLocalInput(lot.startedAt))
   const [err, setErr] = useState('')
+  const [failing, setFailing] = useState(false)
+  const [reason, setReason] = useState('')
+  const [failNote, setFailNote] = useState('')
+  const [failErr, setFailErr] = useState('')
 
   async function saveStart() {
     const t = fromLocalInput(start)
@@ -70,6 +86,15 @@ export function Detail({ lot, events, now, back, onAddMeasure, onStage, onFail, 
         <div className="tile"><small>Température</small><b>{fmtNum(temp ?? lot.tempC)} °C</b></div>
         <div className="tile"><small>{st.nextAt ? 'Prochain palier' : 'Durée'}</small><b>{st.nextAt ? formatDuration((st.nextAt - now) / 3_600_000) : formatDuration(st.elapsedH)}</b></div>
       </div>
+      {est && (
+        <div className="tile estimate" style={{ marginBottom: 12 }}>
+          <small>Fin estimée · <span className="pill" style={{ padding: '0 6px', fontSize: '.65rem' }}>indicatif</span></small>
+          <b style={{ color: est.state === 'depassee' ? 'var(--danger)' : 'var(--ok)' }}>{formatEstimate(est, now)}</b>
+          <p className="meta" style={{ margin: '4px 0 0' }}>
+            D’après la température ({fmtNum(Math.round(est.currentTempC * 10) / 10)} °C, référence {fmtNum(est.refTempC)} °C, Q10 {fmtNum(q10)}) : {est.rate >= 1.05 ? `environ ${fmtNum(Math.round(est.rate * 10) / 10)} fois plus vite` : est.rate <= 0.95 ? `environ ${fmtNum(Math.round((1 / est.rate) * 10) / 10)} fois plus lentement` : 'vitesse de référence'}. Estimation approximative : goûte et mesure.
+          </p>
+        </div>
+      )}
       {lot.culture === 'kombucha' && (scoby != null || pellicle) && (
         <div className="tiles" style={{ gridTemplateColumns: '1fr 2fr' }}>
           <div className="tile"><small>SCOBY</small><b>{scoby != null ? `${fmtNum(scoby)} g` : '—'}</b></div>
@@ -80,7 +105,15 @@ export function Detail({ lot, events, now, back, onAddMeasure, onStage, onFail, 
       {st.flags.includes('too-acid') && <p className="warn">pH sous {fmtNum(lot.profile.phTooAcid!)} : produit très acide.</p>}
       {ph == null && !lot.archived && <p className="meta">Aucune mesure pour l’instant. Le statut suit la durée écoulée.</p>}
 
+      <div className="card" style={{ borderLeftColor: c.color }}>
+        <h2>Évolution</h2>
+        <LotChart lot={lot} events={events} now={now} />
+      </div>
+
+      {!lot.archived && <QuickEntry lot={lot} onSave={onQuickSave} />}
       {!lot.archived && <div className="btns" style={{ marginBottom: 12 }}><button onClick={onAddMeasure}><Plus size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Ajouter une mesure</button></div>}
+
+      <LotPhotos lot={lot} version={photoVersion} onAdd={onAddPhoto} onDelete={onDeletePhoto} />
 
       <div className="card" style={{ borderLeftColor: c.color }}>
         <h2>Paramètres</h2>
@@ -106,8 +139,32 @@ export function Detail({ lot, events, now, back, onAddMeasure, onStage, onFail, 
 
       <div className="btns">
         {next && <button onClick={() => onStage(next.to)}>{next.label}</button>}
-        {!lot.archived && <button className="danger" onClick={() => { if (confirm('Marquer ce lot comme raté ? Il sera archivé.')) onFail() }}>Marquer comme raté</button>}
+        {!lot.archived && !failing && <button className="danger" onClick={() => setFailing(true)}>Marquer comme raté</button>}
       </div>
+      {failing && (
+        <div className="confirm" style={{ marginTop: 12 }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '1rem' }}>Lot raté</h2>
+          <label className="field">Raison
+            <select value={reason} onChange={e => setReason(e.target.value)}>
+              <option value="">Choisir…</option>
+              {FAIL_REASONS.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </label>
+          <label className="field">Note<textarea rows={3} value={failNote} onChange={e => setFailNote(e.target.value)} placeholder="ce qui s’est passé, ce que tu changeras la prochaine fois…" /></label>
+          {failErr && <p className="warn" role="alert">{failErr}</p>}
+          <p className="meta" style={{ marginBottom: 8 }}>Le lot sera archivé dans l’archive des ratés. Dans le doute (moisissure, odeur), ne pas consommer.</p>
+          <div className="btns">
+            <button className="danger" onClick={async () => { if (!reason) return setFailErr('Choisis une raison.'); await onFail(reason, failNote) }}>Archiver comme raté</button>
+            <button onClick={() => { setFailing(false); setFailErr('') }}>Annuler</button>
+          </div>
+        </div>
+      )}
+      {lot.failed && (
+        <div className="card" style={{ borderLeftColor: 'var(--danger)' }}>
+          <h2>Lot raté</h2>
+          <p><b>{lot.failReason ?? 'Raison non précisée'}</b>{lot.failNote ? ` · ${lot.failNote}` : ''}</p>
+        </div>
+      )}
     </>
   )
 }
