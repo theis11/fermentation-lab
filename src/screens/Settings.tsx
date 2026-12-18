@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Download, FileSpreadsheet, Upload } from 'lucide-react'
+import { Bell, Download, FileSpreadsheet, RotateCcw, Save, Upload } from 'lucide-react'
+import { fmtDate } from '../format.ts'
 import { ADVANCE_CHOICES, Q10_CHOICES } from '../settings.ts'
 import { exactAlarmState, openExactAlarmSetting, requestPermission, scheduleTest, type PermState } from '../notify.ts'
 import { PermissionBanner } from '../ui.tsx'
@@ -13,7 +14,24 @@ export interface BackupActions {
   importFile: (text: string) => Promise<string>
 }
 
-export function Settings({ settings, perm, onPerm, onChange, backup }: { settings: S; perm: PermState; onPerm: (p: PermState) => void; onChange: (s: S) => Promise<void>; backup: BackupActions }) {
+export interface AutoInfo {
+  location: string
+  survivesUninstall: boolean
+  last: { seq: number; savedAt: string; file: string; lots: number } | null
+  error?: string
+}
+export interface AutoActions {
+  now: () => Promise<string>
+  restore: () => Promise<string>
+}
+
+export function Settings({ settings, perm, onPerm, onChange, backup, auto, autoActions }: { settings: S; perm: PermState; onPerm: (p: PermState) => void; onChange: (s: S) => Promise<void>; backup: BackupActions; auto: AutoInfo; autoActions: AutoActions }) {
+  const [confirmRestore, setConfirmRestore] = useState(false)
+  const [autoMsg, setAutoMsg] = useState<{ text: string; error: boolean } | null>(null)
+  async function runAutoAction(fn: () => Promise<string>) {
+    setAutoMsg(null)
+    try { setAutoMsg({ text: await fn(), error: false }) } catch (e) { setAutoMsg({ text: e instanceof Error ? e.message : String(e), error: true }) }
+  }
   const fileRef = useRef<HTMLInputElement>(null)
   const [backupMsg, setBackupMsg] = useState<{ text: string; error: boolean } | null>(null)
   async function runBackup(fn: () => Promise<string>) {
@@ -92,6 +110,32 @@ export function Settings({ settings, perm, onPerm, onChange, backup }: { setting
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json,text/plain" hidden aria-label="Fichier de sauvegarde" onChange={e => onFile(e.target.files?.[0])} />
         {backupMsg && <p className={backupMsg.error ? 'warn' : 'meta'} role={backupMsg.error ? 'alert' : 'status'} style={{ marginTop: 10 }}>{backupMsg.text}</p>}
+      </div>
+      <div className="card">
+        <h2>Sauvegarde automatique</h2>
+        <p>Chaque jour, à l’ouverture de l’application, une copie (sans les photos) est écrite en alternance dans deux fichiers : si une écriture est interrompue, l’autre reste intacte.</p>
+        <dl className="params ref-meta" style={{ marginTop: 10 }}>
+          <dt>Dernière</dt><dd>{auto.last ? `n° ${auto.last.seq}, ${fmtDate(Date.parse(auto.last.savedAt))} (${auto.last.lots} lot${auto.last.lots > 1 ? 's' : ''})` : 'aucune pour l’instant'}</dd>
+          <dt>Fichier</dt><dd>{auto.last?.file ?? '—'}</dd>
+          <dt>Emplacement</dt><dd>{auto.location || '…'}</dd>
+        </dl>
+        {auto.location && !auto.survivesUninstall && <p className="meta" style={{ marginTop: 8 }}>Ces fichiers sont effacés si l’application est désinstallée : garde aussi un export manuel.</p>}
+        {auto.error && <p className="warn" role="alert">Dernière tentative échouée : {auto.error}</p>}
+        <div className="btns">
+          <button onClick={() => runAutoAction(autoActions.now)}><Save size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Sauvegarder maintenant</button>
+          {!confirmRestore
+            ? <button onClick={() => setConfirmRestore(true)}><RotateCcw size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Restaurer la dernière sauvegarde automatique</button>
+            : (
+              <div className="confirm" role="group" aria-label="Confirmer la restauration">
+                <p>Les lots et événements absents de l’application seront ajoutés depuis la dernière sauvegarde. Rien n’est effacé ni écrasé.</p>
+                <div className="btns two">
+                  <button className="ghost" onClick={() => setConfirmRestore(false)}>Annuler</button>
+                  <button onClick={() => { setConfirmRestore(false); runAutoAction(autoActions.restore) }}>Restaurer</button>
+                </div>
+              </div>
+            )}
+        </div>
+        {autoMsg && <p className={autoMsg.error ? 'warn' : 'meta'} role={autoMsg.error ? 'alert' : 'status'} style={{ marginTop: 10 }}>{autoMsg.text}</p>}
       </div>
       <p className="meta">Durées et seuils de pH : valeurs par défaut indicatives, pas un avis médical.</p>
     </>
