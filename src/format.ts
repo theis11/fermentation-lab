@@ -1,6 +1,8 @@
 /** Formats d'affichage et de saisie (fuseau local du téléphone). */
 
 export const fmtDate = (t: number) => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+/** Date complète, avec l'année (fiches exportées, lues hors de l'application). */
+export const fmtDateLong = (t: number) => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 export const fmtNum = (n: number) => String(n).replace('.', ',')
 
 const pad = (n: number) => String(n).padStart(2, '0')

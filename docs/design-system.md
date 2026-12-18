@@ -41,7 +41,7 @@ Inter (ou police système en repli). Titre d'écran 30/Bold ; titre de carte 16/
 | N° | Écran | Statut maquette | Contenu |
 | --- | --- | --- | --- |
 | 1 | Aujourd'hui | dessiné | date, résumé (lots actifs, à contrôler), cartes triées par urgence, hôtel de cultures, bouton + |
-| 2 | Détail du lot | dessiné | statut, tuiles pH / température / fin estimée, courbe pH, étapes, boutons « Ajouter une mesure » et photo |
+| 2 | Détail du lot | dessiné | statut, tuiles pH / température / fin estimée, courbe pH, étapes, boutons « Ajouter une mesure » et photo ; en bas, exports de la fiche (PDF, Markdown en phase 5) |
 | 3 | Nouveau lot | à dessiner | choix de la culture (3 grandes cartes), nom, volume, température prévue, démarrage ; kombucha : poids du SCOBY, thé, sucre ; kéfir : grains en g et lait en mL ; yaourt : température et durée |
 | 4 | Ajouter une mesure | à dessiner | pH, température, note, photo, date et heure ; clavier numérique ; avertissement si pH sous le seuil |
 | 5 | Lots | à dessiner | liste des lots actifs et archivés, filtre par culture, recherche, accès à l'archive des lots ratés |

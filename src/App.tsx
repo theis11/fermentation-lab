@@ -4,7 +4,7 @@ import { db } from './db.ts'
 import { changeStartDate, markFailed, moveToStage } from './lots.ts'
 import { DEFAULT_SETTINGS, resolveTheme } from './settings.ts'
 import { permissionState, requestPermission, setupActions, syncAllReminders, syncCultureReminders, syncLotReminders, type PermState } from './notify.ts'
-import { fmtDate } from './format.ts'
+import { fmtDate, fmtDateLong } from './format.ts'
 import { backupFileName, buildBackup, measuresCsv, parseBackup, planImport, type BackupData } from './backup.ts'
 import { autoBackupIfDue, latest, readSlots, writeAutoBackup } from './autobackup.ts'
 import { autoLocation } from './autostore.ts'
@@ -24,7 +24,7 @@ import { Hotel } from './screens/Hotel.tsx'
 import { CultureDetail } from './screens/CultureDetail.tsx'
 import { QuickRecipes, RecipeDetail, RecipeEditor, Recipes } from './screens/Recipes.tsx'
 import { IngredientDetail, Shopping, Stock } from './screens/Stock.tsx'
-import { consumption, consumptionText, inventoryMove, shoppingList, shoppingText, type PlanEntry } from './stock.ts'
+import { consumption, consumptionText, fmtQty, inventoryMove, shoppingList, shoppingText, type PlanEntry } from './stock.ts'
 import { createRecipe, formFrom, formFromLot, latestVersion, lotFromRecipe, nextVersion, type VersionContent } from './recipes.ts'
 // Chargés à la demande : ni l'onglet Science ni le générateur PDF ne ralentissent le démarrage.
 const Science = lazy(() => import('./screens/Science.tsx').then(m => ({ default: m.Science })))
@@ -417,6 +417,22 @@ export function App() {
           const bytes = lotPdf({ lot: current, events: byLot.get(current.id) ?? [], photos, now: at, q10: settings.q10, fmt: fmtDate })
           try { await shareBinaryFile(pdfFileName(current, at), bytes, 'application/pdf', `Fiche ${current.name}`) } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
           return `Fiche PDF prête (${Math.max(1, Math.round(bytes.length / 1024))} Ko).`
+        }}
+        onExportMarkdown={async () => {
+          const at = Date.now()
+          const { lotMarkdown, markdownFileName } = await import('./lotMarkdown.ts')
+          const r = recipes.find(x => x.id === current.recipeId)
+          const v = recipeVersions.find(x => x.id === current.recipeVersionId)
+          const cult = stocks.find(x => x.id === current.cultureId)
+          const stock = stockMoves.filter(m => m.lotId === current.id && m.reason === 'lot').flatMap(m => {
+            const it = ingredients.find(i => i.id === m.ingredientId)
+            return it ? [{ name: it.name, qty: fmtQty(-m.delta, it.unit) }] : []
+          })
+          const photoCount = await db().listThumbs(current.id).then(t => t.length).catch(() => 0)
+          const text = lotMarkdown({ lot: current, events: byLot.get(current.id) ?? [], now: at, q10: settings.q10, fmt: fmtDateLong,
+            recipe: r && v ? { name: r.name, n: v.n, change: v.change } : null, culture: cult ? { name: cult.name } : null, stock, photoCount })
+          try { await shareTextFile(markdownFileName(current, at), text, 'text/markdown', `Fiche ${current.name}`) } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
+          return `Fiche Markdown prête (${text.split('\n').length} lignes).`
         }}
         recipe={(() => {
           const r = recipes.find(x => x.id === current.recipeId)

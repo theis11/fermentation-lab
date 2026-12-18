@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookMarked, FileText, Plus } from 'lucide-react'
+import { BookMarked, FileDown, FileText, Plus } from 'lucide-react'
 import { CULTURES } from '../profiles.ts'
 import { computeStatus, formatDuration, lastValue } from '../status.ts'
 import { fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../format.ts'
@@ -29,7 +29,7 @@ function describe(e: LotEvent): string {
   ].filter(Boolean).join(' · ')
 }
 
-export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, photoVersion, onAddPhoto, onDeletePhoto, onStage, onFail, onStartDate, onExportPdf, recipe, onOpenRecipe, onSaveAsRecipe }: {
+export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, photoVersion, onAddPhoto, onDeletePhoto, onStage, onFail, onStartDate, onExportPdf, onExportMarkdown, recipe, onOpenRecipe, onSaveAsRecipe }: {
   lot: Lot; events: LotEvent[]; now: number; q10: number; back: () => void
   onAddMeasure: () => void
   photoVersion: number
@@ -40,16 +40,17 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
   onFail: (reason: string, note: string) => Promise<void>
   onStartDate: (t: number) => Promise<string | null>
   onExportPdf: () => Promise<string>
+  onExportMarkdown: () => Promise<string>
   /** Recette d'origine (nom, numéro de version) ou null. */
   recipe: { name: string; n: number | null } | null
   onOpenRecipe: () => void
   onSaveAsRecipe: () => void
 }) {
   const [pdfMsg, setPdfMsg] = useState<{ text: string; error: boolean } | null>(null)
-  const [pdfBusy, setPdfBusy] = useState(false)
-  async function exportPdf() {
-    setPdfBusy(true); setPdfMsg(null)
-    try { setPdfMsg({ text: await onExportPdf(), error: false }) } catch (e) { setPdfMsg({ text: `PDF non créé : ${e instanceof Error ? e.message : String(e)}`, error: true }) } finally { setPdfBusy(false) }
+  const [pdfBusy, setPdfBusy] = useState<'pdf' | 'md' | null>(null)
+  async function exportSheet(kind: 'pdf' | 'md') {
+    setPdfBusy(kind); setPdfMsg(null)
+    try { setPdfMsg({ text: await (kind === 'pdf' ? onExportPdf() : onExportMarkdown()), error: false }) } catch (e) { setPdfMsg({ text: `${kind === 'pdf' ? 'PDF' : 'Fiche Markdown'} non créé${kind === 'pdf' ? '' : 'e'} : ${e instanceof Error ? e.message : String(e)}`, error: true }) } finally { setPdfBusy(null) }
   }
   const st = computeStatus(lot, events, now)
   // Trop fermenté : une fin « à venir » n'a plus de sens, l'estimation est masquée.
@@ -151,7 +152,8 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
       <div className="btns">
         {next && <button onClick={() => onStage(next.to)}>{next.label}</button>}
         <button className="ghost" onClick={onSaveAsRecipe}><BookMarked size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} aria-hidden="true" />{recipe ? 'Nouvelle version de la recette depuis ce lot' : 'Enregistrer comme recette'}</button>
-        <button className="ghost" onClick={exportPdf} disabled={pdfBusy} aria-busy={pdfBusy}><FileText size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />{pdfBusy ? 'Création du PDF…' : 'Exporter la fiche en PDF'}</button>
+        <button className="ghost" onClick={() => exportSheet('pdf')} disabled={!!pdfBusy} aria-busy={pdfBusy === 'pdf'}><FileText size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} aria-hidden="true" />{pdfBusy === 'pdf' ? 'Création du PDF…' : 'Exporter la fiche en PDF'}</button>
+        <button className="ghost" onClick={() => exportSheet('md')} disabled={!!pdfBusy} aria-busy={pdfBusy === 'md'}><FileDown size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} aria-hidden="true" />{pdfBusy === 'md' ? 'Création de la fiche…' : 'Exporter la fiche en Markdown'}</button>
         {!lot.archived && !failing && <button className="danger" onClick={() => setFailing(true)}>Marquer comme raté</button>}
       </div>
       <p className={pdfMsg?.error ? 'warn' : 'meta'} role="status" style={{ marginTop: pdfMsg ? 8 : 0 }}>{pdfMsg?.text}</p>
