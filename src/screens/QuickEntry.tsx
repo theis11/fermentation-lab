@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { AlertTriangle, Zap } from 'lucide-react'
 import { checkMeasure, type MeasureCheck } from '../lots.ts'
 import { parseQuickEntry, quickToMeasureInput } from '../quick.ts'
@@ -6,6 +6,7 @@ import type { Lot, LotEvent } from '../types.ts'
 
 /** Saisie rapide en une ligne (« pH 3,4 temp 24 ») : mesure datée de maintenant, mêmes contrôles que l'écran 4. */
 export function QuickEntry({ lot, onSave }: { lot: Lot; onSave: (e: Omit<LotEvent, 'id'>) => Promise<boolean> }) {
+  const id = useId()
   const [text, setText] = useState('')
   const [errors, setErrors] = useState<string[]>([])
   const [pending, setPending] = useState<MeasureCheck | null>(null)
@@ -22,12 +23,11 @@ export function QuickEntry({ lot, onSave }: { lot: Lot; onSave: (e: Omit<LotEven
 
   return (
     <form className="quick" onSubmit={e => { e.preventDefault(); submit() }}>
-      <label className="field" style={{ marginBottom: 0 }}>Saisie rapide
-        <div className="quick-row">
-          <input value={text} onChange={e => { setText(e.target.value); setPending(null); setErrors([]) }} placeholder={lot.culture === 'kombucha' ? 'pH 3,4 temp 24 scoby 180 g' : 'pH 4,4 temp 22'} enterKeyHint="send" autoCapitalize="off" autoCorrect="off" />
+      <label className="field" style={{ marginBottom: 0 }} htmlFor={id}>Saisie rapide</label>
+      <div className="quick-row">
+          <input id={id} value={text} onChange={e => { setText(e.target.value); setPending(null); setErrors([]) }} placeholder={lot.culture === 'kombucha' ? 'pH 3,4 temp 24 scoby 180 g' : 'pH 4,4 temp 22'} enterKeyHint="send" autoCapitalize="off" autoCorrect="off" />
           <button type="submit" aria-label="Enregistrer la saisie rapide"><Zap size={18} /></button>
-        </div>
-      </label>
+      </div>
       {errors.length > 0 && <ul className="errors" role="alert" style={{ marginTop: 8 }}>{errors.map(e => <li key={e}>{e}</li>)}</ul>}
       {pending && (
         <div className="confirm" role="alert" style={{ marginTop: 8 }}>

@@ -152,7 +152,7 @@ body { padding-bottom: 0; }
 .field textarea { resize: vertical; }
 .quick { margin-bottom: 12px; }
 .quick-row { display: flex; gap: 8px; margin-top: 4px; }
-.quick-row input { margin-top: 0 !important; flex: 1; }
+.quick-row input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
 .quick-row button { width: 48px; flex: none; padding: 0; display: grid; place-items: center; margin: 0 !important; background: var(--kombucha) !important; color: var(--on-accent) !important; }
 
 /* ---- phase 2 : photos ---- */
@@ -175,3 +175,4 @@ body { padding-bottom: 0; }
 .cal-d .dots { display: flex; gap: 2px; height: 5px; }
 .cal-d .dots i { width: 5px; height: 5px; border-radius: 99px; }
 .kind { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 8px; vertical-align: 1px; }
+button.ghost, button.ghost + button.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); margin-top: 0; }

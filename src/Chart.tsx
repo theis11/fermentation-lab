@@ -29,7 +29,7 @@ export function LotChart({ lot, events, now }: { lot: Lot; events: LotEvent[]; n
   const color = CULTURES[lot.culture].color
   const zoneTop = phMaxReady != null ? Math.min(phMaxReady, phDom[1]) : null
   const zoneBottom = phTooAcid != null ? Math.max(phTooAcid, phDom[0]) : phDom[0]
-  const xTicks = niceTicks(0, xMax, 4).filter(v => Number.isInteger(v))
+  const xTicks = niceTicks(0, xMax, 6).filter(v => Number.isInteger(v))
   const right = f.width - f.right
 
   return (

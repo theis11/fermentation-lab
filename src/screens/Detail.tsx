@@ -41,7 +41,8 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
   onStartDate: (t: number) => Promise<string | null>
 }) {
   const st = computeStatus(lot, events, now)
-  const est = estimateEnd(lot, events, now, q10)
+  // Trop fermenté : une fin « à venir » n'a plus de sens, l'estimation est masquée.
+  const est = st.key === 'over' ? null : estimateEnd(lot, events, now, q10)
   const c = CULTURES[lot.culture]
   const ph = lastValue(events, 'ph')
   const temp = lastValue(events, 'tempC')

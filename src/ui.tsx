@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { BellOff, BellRing, ChevronLeft } from 'lucide-react'
 import { CULTURES } from './profiles.ts'
-import { computeStatus, formatDuration, lastMeasure } from './status.ts'
+import { computeStatus, formatDuration, lastValue } from './status.ts'
 import { fmtNum } from './format.ts'
 import type { PermState } from './notify.ts'
 import type { Lot, LotEvent, Photo } from './types.ts'
@@ -34,10 +34,12 @@ export function Empty({ icon, children, action }: { icon?: ReactNode; children: 
 export function LotCard({ lot, events, now, onOpen, cover }: { lot: Lot; events: LotEvent[]; now: number; onOpen: () => void; cover?: Photo }) {
   const st = computeStatus(lot, events, now)
   const c = CULTURES[lot.culture]
-  const m = lastMeasure(events)
+  // Dernière valeur connue de chaque grandeur (une mesure peut ne porter que le pH).
+  const ph = lastValue(events, 'ph')
+  const temp = lastValue(events, 'tempC')
   const meta = [
-    m?.ph != null ? `pH ${fmtNum(m.ph)}` : 'pas encore de mesure',
-    m?.tempC != null ? `${fmtNum(m.tempC)} °C` : `${fmtNum(lot.tempC)} °C prévus`,
+    ph != null ? `pH ${fmtNum(ph)}` : 'pas encore de mesure',
+    temp != null ? `${fmtNum(temp)} °C` : `${fmtNum(lot.tempC)} °C prévus`,
     st.nextAt ? `dans ${formatDuration((st.nextAt - now) / 3_600_000)}` : null,
   ].filter(Boolean).join('  ·  ')
   return (
