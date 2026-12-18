@@ -117,3 +117,12 @@ body { padding-bottom: 0; }
 .seg button.on { background: var(--surface); color: var(--text); }
 .toast { position: fixed; left: 16px; right: 16px; bottom: 88px; max-width: 448px; margin: 0 auto; background: var(--surface-2); color: var(--text); border: 1px solid var(--danger); border-radius: 14px; padding: 12px; font-size: .88rem; }
 .loading { text-align: center; color: var(--muted); padding: 64px 0; }
+
+/* ---- phase 2 : graphiques ---- */
+.chart { margin: 8px 0 0; }
+.chart .axis { fill: var(--muted); font-size: 9px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: .72rem; margin-top: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+.legend i.dash { height: 0; border-top: 2px dashed; background: none; }
+.legend i.zone { height: 10px; background: var(--ok); opacity: .3; }

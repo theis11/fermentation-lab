@@ -5,6 +5,7 @@ import { computeStatus, formatDuration, lastValue } from '../status.ts'
 import { fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../format.ts'
 import { estimateEnd, formatEstimate } from '../estimate.ts'
 import { Back } from '../ui.tsx'
+import { LotChart } from '../Chart.tsx'
 import type { Culture, Lot, LotEvent, Stage } from '../types.ts'
 
 const NEXT: Record<Culture, Partial<Record<Stage, { to: Stage; label: string }>>> = {
@@ -90,6 +91,11 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onStage, onF
       {st.flags.includes('ph-high') && <p className="warn">pH au-dessus de {fmtNum(lot.profile.phMaxReady!)} : produit peut-être pas assez acide. Dans le doute, ne pas consommer.</p>}
       {st.flags.includes('too-acid') && <p className="warn">pH sous {fmtNum(lot.profile.phTooAcid!)} : produit très acide.</p>}
       {ph == null && !lot.archived && <p className="meta">Aucune mesure pour l’instant. Le statut suit la durée écoulée.</p>}
+
+      <div className="card" style={{ borderLeftColor: c.color }}>
+        <h2>Évolution</h2>
+        <LotChart lot={lot} events={events} now={now} />
+      </div>
 
       {!lot.archived && <div className="btns" style={{ marginBottom: 12 }}><button onClick={onAddMeasure}><Plus size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Ajouter une mesure</button></div>}
 
