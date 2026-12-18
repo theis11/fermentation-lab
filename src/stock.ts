@@ -5,7 +5,7 @@ import type { Ingredient, IngredientUse, Lot, Recipe, RecipeVersion, ShoppingIte
 
 export const USE_LABEL: Record<IngredientUse, { label: string; unit: StockUnit }> = {
   teaG: { label: 'Thé des lots de kombucha', unit: 'g' },
-  sugarG: { label: 'Sucre des lots de kombucha', unit: 'g' },
+  sugarG: { label: 'Sucre des lots (kombucha, kéfir d’eau)', unit: 'g' },
   milkMl: { label: 'Lait des lots de kéfir', unit: 'mL' },
 }
 

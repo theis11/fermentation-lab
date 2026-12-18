@@ -7,6 +7,7 @@
   --muted: #a89c88;
   --kombucha: #c98a2b;
   --kefir: #6c8ebf;
+  --water-kefir: #b48fd6;
   --yogurt: #5fa88b;
   --danger: #db6a61;
   --ok: #7fb069;
@@ -23,6 +24,7 @@
   --muted: #6f6454;
   --kombucha: #8f5e15;
   --kefir: #496a9a;
+  --water-kefir: #7a4f9e;
   --yogurt: #35745b;
   --danger: #b2443b;
   --ok: #467337;
@@ -44,6 +46,7 @@ h1 { font-size: 1.6rem; margin: 0 0 4px; }
 .card { background: var(--surface); border-radius: 16px; padding: 16px; margin-bottom: 12px; border-left: 4px solid var(--kombucha); }
 .card.kefir { border-color: var(--kefir); }
 .card.yogurt { border-color: var(--yogurt); }
+.card.waterKefir { border-color: var(--water-kefir); }
 .card h2 { margin: 0 0 4px; font-size: 1.05rem; }
 .card p { margin: 0; color: var(--muted); font-size: .92rem; }
 button { font: inherit; border: 0; border-radius: 12px; padding: 12px 16px; background: var(--kombucha); color: var(--on-accent); font-weight: 600; width: 100%; }
@@ -100,7 +103,7 @@ body { padding-bottom: 0; }
 
 /* ---- phase 1 : écrans Lots, Ajouter une mesure, Réglages, états ---- */
 .card { border: 1px solid var(--border); border-left-width: 4px; }
-.chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .chips button { width: auto; margin: 0; padding: 6px 12px; border-radius: 99px; background: var(--surface); color: var(--muted); border: 1px solid var(--border); font-size: .8rem; white-space: nowrap; }
 .chips button.on { color: var(--text); border-color: var(--c, var(--kombucha)); background: var(--surface-2); }
 .field select { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
@@ -280,3 +283,5 @@ h1:focus { outline: none; }
 .add-row .fab { flex: none; margin-bottom: 12px; }
 .check-row.done { color: var(--muted); text-decoration: line-through; }
 .stock-form .two { align-items: end; }
+.seg.wrap { flex-wrap: wrap; }
+.seg.wrap button { flex: 1 1 8rem; }

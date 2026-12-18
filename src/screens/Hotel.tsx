@@ -7,7 +7,7 @@ import { formatDuration } from '../status.ts'
 import { Back, Empty } from '../ui.tsx'
 import type { CultureEvent, CultureStock, StockType } from '../types.ts'
 
-const TYPE_COLOR: Record<StockType, string> = { scoby: 'var(--kombucha)', 'grains-kefir': 'var(--kefir)', 'starter-yaourt': 'var(--yogurt)' }
+const TYPE_COLOR: Record<StockType, string> = { scoby: 'var(--kombucha)', 'grains-kefir': 'var(--kefir)', 'grains-kefir-eau': 'var(--water-kefir)', 'starter-yaourt': 'var(--yogurt)' }
 
 export function feedText(c: CultureStock, events: CultureEvent[], now: number): { text: string; late: boolean } {
   const st = feedStatus(c, events, now)
@@ -71,7 +71,7 @@ export function Hotel({ stocks, events, now, back, open, onCreate }: {
       {adding && (
         <div className="card">
           <h2>Nouvelle culture</h2>
-          <div className="seg" role="radiogroup" aria-label="Type" style={{ marginBottom: 12 }}>
+          <div className="seg wrap" role="radiogroup" aria-label="Type" style={{ marginBottom: 12 }}>
             {(Object.keys(STOCK_LABEL) as StockType[]).map(k => <button key={k} role="radio" aria-checked={type === k} className={type === k ? 'on' : ''} onClick={() => setType(k)}>{STOCK_LABEL[k]}</button>)}
           </div>
           <label className="field">Nom<input value={name} onChange={e => setName(e.target.value)} placeholder={`${STOCK_LABEL[type]} n° ${stocks.filter(s => s.type === type).length + 1}`} /></label>

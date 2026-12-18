@@ -31,15 +31,20 @@ export const RECIPES: Record<Culture, Ratio[]> = {
   kefir: [
     { key: 'grains', label: 'Grains de kéfir', perL: 50, unit: 'g', min: 1, max: 200, note: 'Pas de norme : de 1 à 200 g/L selon les auteurs, 9 % (90 g/L) optimal en laboratoire à 28 °C. 50 g/L est une valeur de départ non sourcée.', sources: ['cambridge', 'aveiro'] },
   ],
+  waterKefir: [
+    { key: 'grains', label: 'Grains de kéfir d’eau', perL: 100, unit: 'g', min: 0, max: 300, note: 'Grains : 6 à 20 % selon une revue ; 100 g/L (10 %) est une valeur de départ dans cette fourchette.', sources: ['pmc11259891'] },
+    { key: 'sugar', label: 'Sucre', perL: 60, unit: 'g', min: 0, max: 200, note: 'Sucre : 6 à 10 % selon la même revue ; 60 g/L est le bas de la fourchette.', sources: ['pmc11259891'] },
+  ],
   yogurt: [
     { key: 'yogurt', label: 'Yaourt nature vivant (ferment)', perL: 125, unit: 'g', min: 0, max: 300, note: 'Ensemencement avec un yaourt vivant (S. thermophilus et L. bulgaricus) ; un pot de 125 g par litre est une valeur de départ non sourcée. Pour un ferment en sachet, suivre sa notice.', sources: ['smccd'] },
   ],
 }
 
-/** Liquide principal : eau pour le kombucha (moins la part de kombucha de départ), lait sinon. */
+/** Liquide principal : eau pour le kombucha (moins la part de kombucha de départ) et le kéfir d'eau, lait sinon. */
 export const BASE: Record<Culture, { key: Ingredient; label: string }> = {
   kombucha: { key: 'water', label: 'Eau' },
   kefir: { key: 'milk', label: 'Lait' },
+  waterKefir: { key: 'water', label: 'Eau' },
   yogurt: { key: 'milk', label: 'Lait' },
 }
 

@@ -10,6 +10,7 @@ export type ParamKey = keyof RecipeVersion['params']
 export const PARAM_FIELDS: Record<Culture, ParamKey[]> = {
   kombucha: ['volumeL', 'teaG', 'sugarG', 'scobyG'],
   kefir: ['volumeL', 'grainsG', 'milkMl'],
+  waterKefir: ['volumeL', 'grainsG', 'sugarG'],
   yogurt: ['volumeL'],
 }
 
@@ -26,6 +27,7 @@ export const PARAM_LABEL: Record<ParamKey, { label: string; unit: string; max: n
 export const DURATION_UNIT: Record<Culture, { label: string; hours: number }> = {
   kombucha: { label: 'jours', hours: 24 },
   kefir: { label: 'heures', hours: 1 },
+  waterKefir: { label: 'heures', hours: 1 },
   yogurt: { label: 'heures', hours: 1 },
 }
 

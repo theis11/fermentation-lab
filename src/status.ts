@@ -16,8 +16,8 @@ export interface Status {
 
 const H = 3_600_000
 
-const READY_LABEL = { kombucha: 'Prêt à goûter', kefir: 'À filtrer', yogurt: 'Prêt à refroidir' } as const
-const RUNNING_LABEL = { kombucha: 'Première fermentation', kefir: 'En fermentation', yogurt: 'Incubation' } as const
+const READY_LABEL = { kombucha: 'Prêt à goûter', kefir: 'À filtrer', waterKefir: 'À filtrer', yogurt: 'Prêt à refroidir' } as const
+const RUNNING_LABEL = { kombucha: 'Première fermentation', kefir: 'En fermentation', waterKefir: 'Première fermentation', yogurt: 'Incubation' } as const
 
 /** Dernière mesure par date de mesure (et non par ordre de saisie). */
 export function lastMeasure(events: LotEvent[]): LotEvent | undefined {

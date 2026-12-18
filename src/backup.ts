@@ -50,7 +50,7 @@ export const backupFileName = (now: number, ext: 'json' | 'csv') => `fermentatio
 /** Erreur d'import : message en français, prêt à afficher. */
 export class ImportError extends Error {}
 
-const CULTURES: Culture[] = ['kombucha', 'kefir', 'yogurt']
+const CULTURES: Culture[] = ['kombucha', 'kefir', 'waterKefir', 'yogurt']
 const STAGES = ['f1', 'f2', 'fridge', 'done']
 const EVENT_TYPES: EventType[] = ['demarrage', 'mesure', 'note', 'photo', 'etape', 'nourrissage', 'recolte', 'echec']
 
@@ -91,7 +91,7 @@ function checkEvent(e: unknown, i: number, lotIds: Set<string>): string | null {
   return null
 }
 
-const STOCK_TYPES: StockType[] = ['scoby', 'grains-kefir', 'starter-yaourt']
+const STOCK_TYPES: StockType[] = ['scoby', 'grains-kefir', 'grains-kefir-eau', 'starter-yaourt']
 const CULTURE_EVENT_TYPES: CultureEventType[] = ['creation', 'nourrissage', 'pesee', 'note', 'retrait']
 
 function checkStock(c: unknown, i: number): string | null {
@@ -246,7 +246,7 @@ export function planImport(incoming: BackupData, existing: { lotIds: Iterable<st
   return { lots, events, cultures, cultureEvents, recipes, recipeVersions, ingredients, stockMoves, shopping, skippedLots: incoming.lots.length - lots.length, skippedEvents: incoming.events.length - events.length }
 }
 
-const LABEL: Record<Culture, string> = { kombucha: 'Kombucha', kefir: 'Kéfir de lait', yogurt: 'Yaourt' }
+const LABEL: Record<Culture, string> = { kombucha: 'Kombucha', kefir: 'Kéfir de lait', waterKefir: 'Kéfir d’eau', yogurt: 'Yaourt' }
 const pad = (n: number) => String(n).padStart(2, '0')
 const localStamp = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}` }
 const cell = (v: string | number | undefined) => {

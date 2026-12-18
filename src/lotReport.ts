@@ -30,7 +30,7 @@ const MUTED: RGB = [0.42, 0.38, 0.32]
 const RULE: RGB = [0.85, 0.82, 0.76]
 const DANGER: RGB = [0.76, 0.29, 0.25]
 const OK_ZONE: RGB = [0.9, 0.95, 0.88]
-const PRINT_COLOR: Record<Lot['culture'], RGB> = { kombucha: [0.69, 0.45, 0.1], kefir: [0.31, 0.45, 0.65], yogurt: [0.25, 0.54, 0.42] }
+const PRINT_COLOR: Record<Lot['culture'], RGB> = { kombucha: [0.69, 0.45, 0.1], kefir: [0.31, 0.45, 0.65], waterKefir: [0.48, 0.31, 0.62], yogurt: [0.25, 0.54, 0.42] }
 
 export const MAX_PHOTOS = 6
 const MARGIN = 42

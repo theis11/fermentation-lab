@@ -1,4 +1,4 @@
-export type Culture = 'kombucha' | 'kefir' | 'yogurt'
+export type Culture = 'kombucha' | 'kefir' | 'waterKefir' | 'yogurt'
 export type Stage = 'f1' | 'f2' | 'fridge' | 'done'
 
 export interface Profile {
@@ -85,7 +85,7 @@ export interface Settings {
 }
 
 /** Hôtel de cultures : SCOBY, grains de kéfir, ferment à yaourt. */
-export type StockType = 'scoby' | 'grains-kefir' | 'starter-yaourt'
+export type StockType = 'scoby' | 'grains-kefir' | 'grains-kefir-eau' | 'starter-yaourt'
 
 export interface CultureStock {
   id: string
