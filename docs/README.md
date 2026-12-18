@@ -9,9 +9,15 @@ Données locales, aucun serveur, aucun compte, aucune IA à l'exécution.
 3. `roadmap/phase-0.md` à `roadmap/phase-5.md` : une phase = un lot de travail, avec livrables et critères d'acceptation.
 4. `science.md` : règles d'affichage des références scientifiques.
 
+## Livraison (phase 4)
+- `installation.md` : installer, mettre à jour sans perte de données, passer de l'APK de test à la version signée.
+- `signature.md` : créer et sauvegarder la clé, secrets GitHub, workflow de release.
+- `performance.md` : jeu de 200 lots et mesures.
+- `../CHANGELOG.md` : journal des versions.
+
 ## Stack (déjà en place sur la branche phase-0)
 React 19, TypeScript, Vite, Lucide, Capacitor 8, `@capacitor/local-notifications`. JDK 21, Android SDK 36, Node 24.
-APK de debug produit par `.github/workflows/android.yml`.
+APK de debug produit par `.github/workflows/android.yml` ; APK signé par `.github/workflows/release.yml` (lancement manuel).
 
 ## Règles de travail
 - Une branche par phase (`phase-1`, `phase-2`...), validation avant fusion.

@@ -32,3 +32,8 @@ test('signature : aucune clé ni mot de passe dans le dépôt', () => {
   assert.match(ignore, /\*\.keystore/)
 })
 
+
+test('le CHANGELOG décrit la version de package.json', () => {
+  const changelog = fs.readFileSync(new URL('CHANGELOG.md', root), 'utf8')
+  assert.match(changelog, new RegExp(`^## ${pkg.version.replace(/\./g, '\\.')} `, 'm'))
+})
