@@ -268,6 +268,14 @@ export function App() {
 
   const tab: Tab = 'from' in view ? view.from : view.name
   const go = (v: View) => { setView(v); window.scrollTo(0, 0) }
+  // TalkBack : à chaque changement d'écran, le focus passe sur le titre (sinon il reste sur un bouton disparu).
+  const viewKey = view.name + ('id' in view ? `:${view.id}` : '')
+  const firstView = useRef(true)
+  useEffect(() => {
+    if (firstView.current) { firstView.current = false; return }
+    const h = document.querySelector<HTMLElement>('main h1')
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
+  }, [viewKey])
   const open = (id: string) => go({ name: 'detail', id, from: tab })
   const newLot = () => go({ name: 'new', from: tab })
   const current = 'id' in view ? lots.find(l => l.id === view.id) : undefined

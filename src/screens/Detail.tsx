@@ -88,7 +88,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
     <>
       <Back onClick={back} />
       <div className="head"><div><h1 style={{ fontSize: '1.5rem' }}>{lot.name}</h1><p className="date">{c.label} · démarré le {fmtDate(lot.startedAt)}</p></div><span className={`pill ${st.tone}`}>{st.label}</span></div>
-      <div className="tiles">
+      <div className="tiles" role="group" aria-label="Dernières valeurs">
         <div className="tile"><small>pH</small><b style={st.flags.length ? { color: 'var(--danger)' } : undefined}>{ph != null ? fmtNum(ph) : '—'}</b></div>
         <div className="tile"><small>Température</small><b>{fmtNum(temp ?? lot.tempC)} °C</b></div>
         <div className="tile"><small>{st.nextAt ? 'Prochain palier' : 'Durée'}</small><b>{st.nextAt ? formatDuration((st.nextAt - now) / 3_600_000) : formatDuration(st.elapsedH)}</b></div>
@@ -149,7 +149,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
         <button className="ghost" onClick={exportPdf} disabled={pdfBusy} aria-busy={pdfBusy}><FileText size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />{pdfBusy ? 'Création du PDF…' : 'Exporter la fiche en PDF'}</button>
         {!lot.archived && !failing && <button className="danger" onClick={() => setFailing(true)}>Marquer comme raté</button>}
       </div>
-      {pdfMsg && <p className={pdfMsg.error ? 'warn' : 'meta'} role={pdfMsg.error ? 'alert' : 'status'} style={{ marginTop: 8 }}>{pdfMsg.text}</p>}
+      <p className={pdfMsg?.error ? 'warn' : 'meta'} role="status" style={{ marginTop: pdfMsg ? 8 : 0 }}>{pdfMsg?.text}</p>
       {failing && (
         <div className="confirm" style={{ marginTop: 12 }}>
           <h2 style={{ margin: '0 0 8px', fontSize: '1rem' }}>Lot raté</h2>

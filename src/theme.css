@@ -8,7 +8,7 @@
   --kombucha: #c98a2b;
   --kefir: #6c8ebf;
   --yogurt: #5fa88b;
-  --danger: #d9645a;
+  --danger: #db6a61;
   --ok: #7fb069;
   --on-accent: #1a1208;
   --series-1: #c98a2b; --series-2: #6c8ebf; --series-3: #5fa88b; --series-4: #b98ad0; --series-5: #d9c25a; --series-6: #e08a7e;
@@ -21,13 +21,13 @@
   --border: #e2d8c6;
   --text: #231d14;
   --muted: #6f6454;
-  --kombucha: #b0741a;
-  --kefir: #4f72a6;
-  --yogurt: #3f8a6c;
-  --danger: #c24a40;
-  --ok: #5a9446;
+  --kombucha: #8f5e15;
+  --kefir: #496a9a;
+  --yogurt: #35745b;
+  --danger: #b2443b;
+  --ok: #467337;
   --on-accent: #ffffff;
-  --series-1: #b0741a; --series-2: #4f72a6; --series-3: #3f8a6c; --series-4: #8a55a8; --series-5: #9a8418; --series-6: #c0584b;
+  --series-1: #8f5e15; --series-2: #496a9a; --series-3: #35745b; --series-4: #8a55a8; --series-5: #9a8418; --series-6: #c0584b;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -229,3 +229,15 @@ a.ext { color: var(--kombucha); font-weight: 600; display: inline-flex; gap: 6px
 .sheet-items li.danger::before, .sheet-items li.ok::before { display: none; }
 .sheet-items .srcs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; font-size: .78rem; }
 .sheet-items .nosrc { display: block; color: var(--muted); font-size: .75rem; font-style: italic; margin-top: 3px; }
+
+/* ---- phase 4 : accessibilité ---- */
+h2.section-h { margin: 0; font-size: inherit; }
+h1:focus { outline: none; }
+/* Grande taille de police système (zoom de texte de la WebView, jusqu'à 200 %) : rien ne doit déborder. */
+.head { gap: 8px; }
+.head > div { min-width: 0; }
+.head h1 { font-size: min(1.9rem, 11vw); overflow-wrap: anywhere; }
+.head .fab, .head .pill, .head .head-actions { flex: none; }
+.tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tile b, .tile small { overflow-wrap: anywhere; }
+.tabs .tab { flex: 1; min-width: 0; padding: 6px 2px; font-size: min(.7rem, 3.2vw); overflow-wrap: anywhere; }

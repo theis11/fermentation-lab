@@ -46,3 +46,12 @@ test('échelles et chemin', () => {
   assert.equal(dayAxisMax([2.2, 0.5], 1), 3)
   assert.equal(dayAxisMax([], 2), 2)
 })
+
+test('chartSummary : résumé lisible par TalkBack', async () => {
+  const { chartSummary } = await import('../src/chart.ts')
+  const ph = measureSeries(evs, 0, 'ph')
+  const t = measureSeries(evs, 0, 'tempC')
+  assert.equal(chartSummary(ph, t), 'Courbe. pH : 2 mesures, de 4,5 au début à 3,6 en dernier (min 3,6, max 4,5). Température : 2 mesures, de 25 °C au début à 23 °C en dernier (min 23, max 25).')
+  assert.equal(chartSummary([], [{ x: 0, y: 22, at: 0 }]), 'Courbe. Température : 1 mesure, 22 °C.')
+  assert.equal(chartSummary([], []), 'Courbe vide : aucune mesure.')
+})
