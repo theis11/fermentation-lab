@@ -8,6 +8,8 @@ export interface Profile {
   phMaxReady: number | null
   /** pH en dessous duquel le produit est signalé comme très acide. */
   phTooAcid: number | null
+  /** Température à laquelle les durées s'appliquent (°C) ; absente sur les lots de la phase 1. */
+  refTempC?: number
 }
 
 /** Paramètres saisis au démarrage. Tous facultatifs. */
@@ -40,6 +42,8 @@ export interface Lot {
   archived: boolean
   failed?: boolean
   endedAt?: number
+  /** Kéfir : fermentation continue, sans durée limite. */
+  continuous?: boolean
 }
 
 export type EventType = 'demarrage' | 'mesure' | 'note' | 'photo' | 'etape' | 'nourrissage' | 'recolte' | 'echec'
@@ -64,4 +68,6 @@ export interface Settings {
   theme: ThemeChoice
   /** Avance du rappel « bientôt prêt », en heures. 0 désactive ce rappel. */
   reminderAdvanceH: number
+  /** Facteur Q10 de l'estimation de fin. */
+  q10: number
 }

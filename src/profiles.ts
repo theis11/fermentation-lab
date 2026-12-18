@@ -4,9 +4,9 @@ const H = 24
 
 /** Valeurs par défaut issues du document d'audit. Modifiables par lot (copiées au démarrage). */
 export const PROFILES: Record<Culture, Profile> = {
-  kombucha: { minHours: 7 * H, maxHours: 10 * H, phMaxReady: 4.2, phTooAcid: 3.0 },
-  kefir: { minHours: 18, maxHours: 30, phMaxReady: 4.6, phTooAcid: null },
-  yogurt: { minHours: 4, maxHours: 8, phMaxReady: 4.6, phTooAcid: null },
+  kombucha: { minHours: 7 * H, maxHours: 10 * H, phMaxReady: 4.2, phTooAcid: 3.0, refTempC: 24 },
+  kefir: { minHours: 18, maxHours: 30, phMaxReady: 4.6, phTooAcid: null, refTempC: 22 },
+  yogurt: { minHours: 4, maxHours: 8, phMaxReady: 4.6, phTooAcid: null, refTempC: 42 },
 }
 
 export const CULTURES: Record<Culture, { label: string; defaultTempC: number; hint: string; color: string }> = {

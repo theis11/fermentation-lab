@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { CULTURES } from '../profiles.ts'
 import { computeStatus, formatDuration, lastValue } from '../status.ts'
 import { fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../format.ts'
+import { estimateEnd, formatEstimate } from '../estimate.ts'
 import { Back } from '../ui.tsx'
 import type { Culture, Lot, LotEvent, Stage } from '../types.ts'
 
@@ -23,14 +24,15 @@ function describe(e: LotEvent): string {
   ].filter(Boolean).join(' · ')
 }
 
-export function Detail({ lot, events, now, back, onAddMeasure, onStage, onFail, onStartDate }: {
-  lot: Lot; events: LotEvent[]; now: number; back: () => void
+export function Detail({ lot, events, now, q10, back, onAddMeasure, onStage, onFail, onStartDate }: {
+  lot: Lot; events: LotEvent[]; now: number; q10: number; back: () => void
   onAddMeasure: () => void
   onStage: (to: Stage) => Promise<void>
   onFail: () => Promise<void>
   onStartDate: (t: number) => Promise<string | null>
 }) {
   const st = computeStatus(lot, events, now)
+  const est = estimateEnd(lot, events, now, q10)
   const c = CULTURES[lot.culture]
   const ph = lastValue(events, 'ph')
   const temp = lastValue(events, 'tempC')
@@ -70,6 +72,15 @@ export function Detail({ lot, events, now, back, onAddMeasure, onStage, onFail, 
         <div className="tile"><small>Température</small><b>{fmtNum(temp ?? lot.tempC)} °C</b></div>
         <div className="tile"><small>{st.nextAt ? 'Prochain palier' : 'Durée'}</small><b>{st.nextAt ? formatDuration((st.nextAt - now) / 3_600_000) : formatDuration(st.elapsedH)}</b></div>
       </div>
+      {est && (
+        <div className="tile estimate" style={{ marginBottom: 12 }}>
+          <small>Fin estimée · <span className="pill" style={{ padding: '0 6px', fontSize: '.65rem' }}>indicatif</span></small>
+          <b style={{ color: est.state === 'depassee' ? 'var(--danger)' : 'var(--ok)' }}>{formatEstimate(est, now)}</b>
+          <p className="meta" style={{ margin: '4px 0 0' }}>
+            D’après la température ({fmtNum(Math.round(est.currentTempC * 10) / 10)} °C, référence {fmtNum(est.refTempC)} °C, Q10 {fmtNum(q10)}) : {est.rate >= 1.05 ? `environ ${fmtNum(Math.round(est.rate * 10) / 10)} fois plus vite` : est.rate <= 0.95 ? `environ ${fmtNum(Math.round((1 / est.rate) * 10) / 10)} fois plus lentement` : 'vitesse de référence'}. Estimation approximative : goûte et mesure.
+          </p>
+        </div>
+      )}
       {lot.culture === 'kombucha' && (scoby != null || pellicle) && (
         <div className="tiles" style={{ gridTemplateColumns: '1fr 2fr' }}>
           <div className="tile"><small>SCOBY</small><b>{scoby != null ? `${fmtNum(scoby)} g` : '—'}</b></div>

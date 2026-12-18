@@ -186,7 +186,7 @@ export function App() {
     content = <Empty action={<button onClick={() => go({ name: tab })}>Retour</button>}>Ce lot est introuvable.</Empty>
   } else if (view.name === 'detail' && current) {
     content = (
-      <Detail lot={current} events={byLot.get(current.id) ?? []} now={now} back={() => go({ name: view.from })}
+      <Detail lot={current} events={byLot.get(current.id) ?? []} now={now} q10={settings.q10} back={() => go({ name: view.from })}
         onAddMeasure={() => go({ name: 'measure', id: current.id, from: view.from })}
         onStage={to => update(moveToStage(current, to, Date.now()), `Étape : ${STAGE_TEXT[to]}`)}
         onFail={() => update(moveToStage(current, 'done', Date.now(), true), 'Lot raté', 'echec')}

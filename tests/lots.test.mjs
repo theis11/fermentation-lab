@@ -141,8 +141,8 @@ test('mesure kombucha : SCOBY et pellicule ; ignorés pour le kéfir', () => {
 })
 
 test('réglages : valeurs par défaut et thème appliqué', () => {
-  assert.deepEqual(normalizeSettings(undefined), { theme: 'system', reminderAdvanceH: 2 })
-  assert.deepEqual(normalizeSettings({ theme: 'dark', reminderAdvanceH: 99 }), { theme: 'dark', reminderAdvanceH: 48 })
+  assert.deepEqual(normalizeSettings(undefined), { theme: 'system', reminderAdvanceH: 2, q10: 2.5 })
+  assert.deepEqual(normalizeSettings({ theme: 'dark', reminderAdvanceH: 99, q10: 9 }), { theme: 'dark', reminderAdvanceH: 48, q10: 4 })
   assert.equal(resolveTheme('system', true), 'light')
   assert.equal(resolveTheme('system', false), 'dark')
   assert.equal(resolveTheme('light', false), 'light')

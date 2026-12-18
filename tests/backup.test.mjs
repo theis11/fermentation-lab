@@ -17,7 +17,7 @@ const events = [
   { id: 'e3', lotId: 'f', at: D + 3600_000, type: 'mesure', ph: 4.4 },
   { id: 'e4', lotId: 'f', at: 2 * D, type: 'echec', text: 'Lot raté' },
 ]
-const settings = { theme: 'light', reminderAdvanceH: 6 }
+const settings = { theme: 'light', reminderAdvanceH: 6, q10: 3 }
 const json = () => JSON.stringify(buildBackup({ lots, events, settings }, Date.UTC(2026, 11, 18)))
 
 test('export → import dans une installation vide : mêmes lots, événements et réglages', async () => {
@@ -86,7 +86,7 @@ test('validation : messages clairs', () => {
 
 test('validation : réglages absents ou abîmés → valeurs par défaut', () => {
   const ok = JSON.parse(json())
-  assert.deepEqual(parseBackup(JSON.stringify({ ...ok, settings: undefined })).settings, { theme: 'system', reminderAdvanceH: 2 })
+  assert.deepEqual(parseBackup(JSON.stringify({ ...ok, settings: undefined })).settings, { theme: 'system', reminderAdvanceH: 2, q10: 2.5 })
 })
 
 test('CSV des mesures : en-tête, virgule décimale, échappement, mesures seulement', () => {

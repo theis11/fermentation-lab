@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell, Download, FileSpreadsheet, Upload } from 'lucide-react'
-import { ADVANCE_CHOICES } from '../settings.ts'
+import { ADVANCE_CHOICES, Q10_CHOICES } from '../settings.ts'
 import { exactAlarmState, openExactAlarmSetting, requestPermission, scheduleTest, type PermState } from '../notify.ts'
 import { PermissionBanner } from '../ui.tsx'
 import type { Settings as S, ThemeChoice } from '../types.ts'
@@ -64,6 +64,17 @@ export function Settings({ settings, perm, onPerm, onChange, backup }: { setting
       </div>
       <button onClick={test}><Bell size={16} style={{ verticalAlign: '-2px', marginRight: 8 }} />Tester une notification dans 1 minute</button>
       <div className="status">{msg}</div>
+
+      <div className="card">
+        <h2>Estimation de fin</h2>
+        <p>Sensibilité à la température (Q10) : de combien la fermentation accélère pour 10 °C de plus. 2,5 par défaut.</p>
+        <label className="field" style={{ marginTop: 12 }}>Facteur Q10
+          <select value={settings.q10} onChange={e => onChange({ ...settings, q10: Number(e.target.value) })}>
+            {Q10_CHOICES.map(q => <option key={q} value={q}>{String(q).replace('.', ',')}{q === 2.5 ? ' (par défaut)' : ''}</option>)}
+          </select>
+        </label>
+        <p className="meta">Estimation indicative : le facteur réel varie selon la température et la culture.</p>
+      </div>
 
       <div className="card">
         <h2>Thème</h2>

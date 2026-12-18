@@ -57,9 +57,9 @@ function checkLot(l: unknown, i: number): string | null {
   if (!isObj(l.params)) return `${where}${name} : paramètres manquants.`
   for (const [k, v] of Object.entries(l.params)) if (k === 'pellicleNote' ? typeof v !== 'string' : !isNum(v)) return `${where}${name} : paramètre « ${k} » invalide.`
   const p = l.profile
-  if (!isObj(p) || !isNum(p.minHours) || !isNum(p.maxHours) || !optNumOrNull(p.phMaxReady) || !optNumOrNull(p.phTooAcid)) return `${where}${name} : profil (durées, seuils) invalide.`
+  if (!isObj(p) || !isNum(p.minHours) || !isNum(p.maxHours) || !optNumOrNull(p.phMaxReady) || !optNumOrNull(p.phTooAcid) || !optNum(p.refTempC)) return `${where}${name} : profil (durées, seuils) invalide.`
   if (typeof l.archived !== 'boolean') return `${where}${name} : indicateur d’archivage manquant.`
-  if (!optNum(l.endedAt) || !optStr(l.failReason) || !optStr(l.failNote) || !optStr(l.cultureId)) return `${where}${name} : champ facultatif invalide.`
+  if (!optNum(l.endedAt) || !optStr(l.failReason) || !optStr(l.failNote) || !optStr(l.cultureId) || !(l.continuous === undefined || typeof l.continuous === 'boolean')) return `${where}${name} : champ facultatif invalide.`
   return null
 }
 
