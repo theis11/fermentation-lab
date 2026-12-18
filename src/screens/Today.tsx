@@ -12,7 +12,8 @@ export function Today({ lots, events, now, open, onNew, covers, stocks, stockEve
   const activeStocks = stocks.filter(s => !s.retired)
   const hungry = sortStocks(activeStocks, stockEvents, now).filter(s => feedStatus(s, stockEvents, now).late)
   const active = sortByUrgency(lots.filter(l => !l.archived).map(l => ({ lot: l, status: computeStatus(l, events.get(l.id) ?? [], now) })))
-  const toCheck = active.filter(a => a.status.key === 'late' || a.status.key === 'ready').length
+  const toCheck = active.filter(a => a.status.key === 'late' || a.status.key === 'ready' || a.status.key === 'over').length
+  const over = active.filter(a => a.status.key === 'over')
   return (
     <>
       <div className="head">
@@ -26,6 +27,11 @@ export function Today({ lots, events, now, open, onNew, covers, stocks, stockEve
       ) : (
         <>
           <p className="meta">{active.length} lot{active.length > 1 ? 's' : ''} actif{active.length > 1 ? 's' : ''}{toCheck ? ` · ${toCheck} à contrôler` : ''}</p>
+          {over.map(a => (
+            <button key={'over' + a.lot.id} className="banner" role="alert" onClick={() => open(a.lot.id)} style={{ width: '100%', textAlign: 'left', fontWeight: 400 }}>
+              <span className="grow"><b>{a.lot.name} : trop fermenté.</b> Dernier pH sous {String(a.lot.profile.phTooAcid).replace('.', ',')}. Produit très acide : à arrêter ou à goûter avec prudence.</span>
+            </button>
+          ))}
           <div className="section">À faire maintenant</div>
           {active.map(a => <LotCard key={a.lot.id} lot={a.lot} events={events.get(a.lot.id) ?? []} now={now} cover={covers.get(a.lot.id)} onOpen={() => open(a.lot.id)} />)}
         </>

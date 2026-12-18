@@ -51,3 +51,27 @@ test('rappels : futurs seulement, identifiants stables et distincts', () => {
   assert.equal(reminderId('l1', 'ready'), reminderId('l1', 'ready'))
   assert.notEqual(reminderId('l1', 'ready'), reminderId('l2', 'ready'))
 })
+
+test('alerte « trop fermenté » : la dernière mesure passe sous le seuil du produit', () => {
+  const l = lot('kombucha')
+  const st = computeStatus(l, [mesure(5 * D, 3.4), mesure(6 * D, 2.9)], 6 * D)
+  assert.deepEqual([st.key, st.label, st.tone], ['over', 'Trop fermenté', 'danger'])
+  // Une mesure plus récente au-dessus du seuil lève l'alerte.
+  assert.equal(computeStatus(l, [mesure(6 * D, 2.9), mesure(7 * D, 3.1)], 7 * D).key, 'ready')
+  // Aussi en seconde fermentation ; pas au frais ni terminé.
+  assert.equal(computeStatus(lot('kombucha', { stage: 'f2' }), [mesure(D, 2.9)], D).key, 'over')
+  assert.equal(computeStatus(lot('kombucha', { stage: 'fridge' }), [mesure(D, 2.9)], D).key, 'fridge')
+  // Kéfir et yaourt : pas de seuil « très acide » par défaut, donc pas d'alerte.
+  assert.notEqual(computeStatus(lot('kefir'), [mesure(H, 2.9)], H).key, 'over')
+  // En tête de l'écran Aujourd'hui.
+  const a = { status: computeStatus(l, [], 11 * D) }
+  const b = { status: st }
+  assert.equal(sortByUrgency([a, b])[0], b)
+})
+
+test('une mesure ajoutée met à jour le statut', () => {
+  const l = lot('kombucha')
+  assert.equal(computeStatus(l, [], 8 * D).key, 'ready')
+  assert.equal(computeStatus(l, [mesure(8 * D, 2.8)], 8 * D).key, 'over')
+  assert.deepEqual(computeStatus(l, [mesure(8 * D, 4.6)], 8 * D).flags, ['ph-high'])
+})
