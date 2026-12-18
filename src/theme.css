@@ -59,7 +59,7 @@ button + button { margin-top: 8px; background: var(--surface); color: var(--text
 /* ---- phase 1 ---- */
 body { padding-bottom: 0; }
 .app { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
-.app main { flex: 1; padding: 12px 0 96px; }
+.app main { flex: 1; width: 100%; min-width: 0; box-sizing: border-box; padding: 12px 0 96px; }
 .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .head h1 { font-size: 1.9rem; }
 .date { color: var(--muted); font-size: .85rem; margin: 0; }
@@ -176,3 +176,15 @@ body { padding-bottom: 0; }
 .cal-d .dots i { width: 5px; height: 5px; border-radius: 99px; }
 .kind { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 8px; vertical-align: 1px; }
 button.ghost, button.ghost + button.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); margin-top: 0; }
+
+/* ---- phase 3 : science ---- */
+.disclaimer { display: flex; gap: 8px; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; margin: 0 0 12px; font-size: .85rem; color: var(--text); }
+.disclaimer svg { flex: none; color: var(--kombucha); }
+.chips .n { color: var(--muted); font-weight: 400; margin-left: 2px; }
+.ref .ref-sum { color: var(--muted); font-size: .85rem; margin: 8px 0; }
+.card p + p { margin-top: 8px; }
+.ref-meta { grid-template-columns: auto 1fr; margin: 0; }
+.ref-meta dt { color: var(--muted); }
+.ref-meta dd { margin: 0; }
+.missing { color: var(--muted); font-style: italic; }
+a.ext { color: var(--kombucha); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
