@@ -14,6 +14,7 @@ import type { Culture, Lot, LotEvent, Stage } from '../types.ts'
 const NEXT: Record<Culture, Partial<Record<Stage, { to: Stage; label: string }>>> = {
   kombucha: { f1: { to: 'f2', label: 'Passer en seconde fermentation' }, f2: { to: 'fridge', label: 'Mettre au frais' }, fridge: { to: 'done', label: 'Marquer comme terminé' } },
   kefir: { f1: { to: 'fridge', label: 'Filtrer et mettre au frais' }, fridge: { to: 'done', label: 'Marquer comme terminé' } },
+  waterKefir: { f1: { to: 'f2', label: 'Filtrer et mettre en bouteille' }, f2: { to: 'fridge', label: 'Mettre au frais' }, fridge: { to: 'done', label: 'Marquer comme terminé' } },
   yogurt: { f1: { to: 'fridge', label: 'Mettre au frais' }, fridge: { to: 'done', label: 'Marquer comme terminé' } },
 }
 

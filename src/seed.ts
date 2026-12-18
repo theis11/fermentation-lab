@@ -6,10 +6,11 @@ import { PROFILES } from './profiles.ts'
 import type { Culture, Lot, LotEvent } from './types.ts'
 
 const H = 3_600_000
-const CULTURES: Culture[] = ['kombucha', 'kefir', 'yogurt']
+const CULTURES: Culture[] = ['kombucha', 'kefir', 'waterKefir', 'yogurt']
 const NAMES: Record<Culture, string[]> = {
   kombucha: ['Kombucha thé noir', 'Kombucha gingembre', 'Kombucha hibiscus', 'Kombucha thé vert'],
   kefir: ['Kéfir entier', 'Kéfir demi-écrémé', 'Kéfir au lait de chèvre'],
+  waterKefir: ['Kéfir d’eau citron', 'Kéfir d’eau figue', 'Kéfir d’eau gingembre'],
   yogurt: ['Yaourt nature', 'Yaourt grec', 'Yaourt vanille'],
 }
 

@@ -4,7 +4,7 @@ import { PH_GUIDE, SCALE, DIVERGENCE, bandOf, scalePct, appThresholds, divergenc
 import { SOURCES } from '../src/sources.ts'
 import { PROFILES } from '../src/profiles.ts'
 
-const cultures = ['kombucha', 'kefir', 'yogurt']
+const cultures = ['kombucha', 'kefir', 'waterKefir', 'yogurt']
 
 test('chaque culture : zones contiguës qui couvrent toute l’échelle', () => {
   for (const c of cultures) {

@@ -4,11 +4,11 @@ import type { Culture, CultureEvent, CultureStock, Lot, StockType } from './type
 
 const D = 86_400_000
 
-export const STOCK_LABEL: Record<StockType, string> = { scoby: 'SCOBY', 'grains-kefir': 'Grains de kéfir', 'starter-yaourt': 'Ferment à yaourt' }
+export const STOCK_LABEL: Record<StockType, string> = { scoby: 'SCOBY', 'grains-kefir': 'Grains de kéfir', 'grains-kefir-eau': 'Grains de kéfir d’eau', 'starter-yaourt': 'Ferment à yaourt' }
 /** Culture d'hôtel attendue pour chaque type de lot. */
-export const STOCK_FOR: Record<Culture, StockType> = { kombucha: 'scoby', kefir: 'grains-kefir', yogurt: 'starter-yaourt' }
+export const STOCK_FOR: Record<Culture, StockType> = { kombucha: 'scoby', kefir: 'grains-kefir', waterKefir: 'grains-kefir-eau', yogurt: 'starter-yaourt' }
 /** Intervalle de nourrissage proposé par défaut (jours), modifiable par culture. */
-export const DEFAULT_FEED_DAYS: Record<StockType, number> = { scoby: 30, 'grains-kefir': 7, 'starter-yaourt': 7 }
+export const DEFAULT_FEED_DAYS: Record<StockType, number> = { scoby: 30, 'grains-kefir': 7, 'grains-kefir-eau': 7, 'starter-yaourt': 7 }
 
 /** Dernier nourrissage, ou la création de la culture à défaut. */
 export function lastFedAt(c: CultureStock, events: CultureEvent[]): number {

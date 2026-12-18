@@ -45,6 +45,17 @@ export const PH_GUIDE: Record<Culture, CultureGuide> = {
       { text: 'Pas de règle officielle pour la production domestique ; ratios grains/lait très variables.', sources: ['cambridge'] },
     ],
   },
+  waterKefir: {
+    bands: [
+      { min: 2, max: 3.45, label: 'Sous 3,45 : plus acide que la fin observée', tone: 'neutral' },
+      { min: 3.45, max: 4.26, label: '3,45 à 4,26 : baisse observée sur 72 h (une étude)', tone: 'ok' },
+      { min: 4.26, max: 7, label: 'Au-dessus de 4,26 : avant la baisse observée', tone: 'neutral' },
+    ],
+    points: [
+      { text: 'Une étude (21 °C, grains transférés tous les 3 jours) : le pH passe de 4,26 à 3,45 pendant les 72 premières heures.', sources: ['pmc3993195'] },
+      { text: 'Fermentation optimale entre 20 et 25 °C pendant 24 à 72 h, avec 6 à 10 % de sucre et 6 à 20 % de grains.', sources: ['pmc11259891'] },
+    ],
+  },
   yogurt: {
     bands: [
       { min: 2, max: 4, label: 'Sous 4,0 : plus acide que la fourchette visée', tone: 'neutral' },
@@ -96,6 +107,9 @@ export function divergences(culture: Culture): string[] {
   const out: string[] = []
   if (culture === 'kombucha' && p.phTooAcid != null && p.phTooAcid > 2.5) {
     out.push(`L’application signale par défaut « Trop fermenté » sous ${ph1(p.phTooAcid)}, alors qu’une source vise justement moins de 3,0 et que la fourchette citée descend à 2,5. C’est une valeur par défaut, pas une règle.`)
+  }
+  if (culture === 'waterKefir' && p.phMaxReady == null && p.phTooAcid == null) {
+    out.push('Les sources lues ne donnent pas de seuil de pH de sécurité pour le kéfir d’eau : l’application n’en signale aucun par défaut. La zone ci-dessus décrit une seule étude, pas une règle.')
   }
   if (culture === 'yogurt' && p.phMaxReady != null && p.phMaxReady < 5) {
     out.push(`L’application attend par défaut un pH de ${ph1(p.phMaxReady)} ou moins ; des brevets visent jusqu’à 5,0.`)

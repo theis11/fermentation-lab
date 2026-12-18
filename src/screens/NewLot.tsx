@@ -52,6 +52,10 @@ export function NewLot({ count, suggest, stocks, onCreate, onCancel, quick }: { 
       const g = num('grains', errs); if (g != null) params.grainsG = g
       const m = num('milk', errs); if (m != null) params.milkMl = m
     }
+    if (culture === 'waterKefir') {
+      const g = num('grains', errs); if (g != null) params.grainsG = g
+      const su = num('sugar', errs); if (su != null) params.sugarG = su
+    }
     const hours = culture === 'yogurt' ? num('hours', errs) : undefined
     if (hours != null && (hours < 1 || hours > 24)) errs.push('Durée d’incubation : entre 1 et 24 h.')
     setErrors(errs)
@@ -116,6 +120,12 @@ export function NewLot({ count, suggest, stocks, onCreate, onCancel, quick }: { 
         <div className="two">
           <label className="field">Grains (g)<input inputMode="decimal" value={f.grains} onChange={set('grains')} placeholder="facultatif" /></label>
           <label className="field">Lait (mL)<input inputMode="decimal" value={f.milk} onChange={set('milk')} placeholder="facultatif" /></label>
+        </div>
+      )}
+      {culture === 'waterKefir' && (
+        <div className="two">
+          <label className="field">Grains (g)<input inputMode="decimal" value={f.grains} onChange={set('grains')} placeholder="facultatif" /></label>
+          <label className="field">Sucre (g)<input inputMode="decimal" value={f.sugar} onChange={set('sugar')} placeholder="facultatif" /></label>
         </div>
       )}
       {culture === 'yogurt' && (

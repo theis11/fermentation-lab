@@ -25,7 +25,7 @@ export function QuickEntry({ lot, onSave }: { lot: Lot; onSave: (e: Omit<LotEven
     <form className="quick" onSubmit={e => { e.preventDefault(); submit() }}>
       <label className="field" style={{ marginBottom: 0 }} htmlFor={id}>Saisie rapide</label>
       <div className="quick-row">
-          <input id={id} value={text} onChange={e => { setText(e.target.value); setPending(null); setErrors([]) }} placeholder={lot.culture === 'kombucha' ? 'pH 3,4 temp 24 scoby 180 g' : 'pH 4,4 temp 22'} enterKeyHint="send" autoCapitalize="off" autoCorrect="off" />
+          <input id={id} value={text} onChange={e => { setText(e.target.value); setPending(null); setErrors([]) }} placeholder={lot.culture === 'kombucha' ? 'pH 3,4 temp 24 scoby 180 g' : lot.culture === 'waterKefir' ? 'pH 3,8 temp 22' : 'pH 4,4 temp 22'} enterKeyHint="send" autoCapitalize="off" autoCorrect="off" />
           <button type="submit" aria-label="Enregistrer la saisie rapide"><Zap size={18} /></button>
       </div>
       {errors.length > 0 && <ul className="errors" role="alert" style={{ marginTop: 8 }}>{errors.map(e => <li key={e}>{e}</li>)}</ul>}

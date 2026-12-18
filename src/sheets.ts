@@ -35,6 +35,14 @@ export const SHEETS: Sheet[] = [
         ],
       },
       {
+        culture: 'waterKefir', heading: 'Kéfir d’eau',
+        items: [
+          { text: 'Eau sucrée (6 à 10 % de sucre) et grains de kéfir d’eau (6 à 20 %), entre 20 et 25 °C pendant 24 à 72 h.', sources: ['pmc11259891'] },
+          { text: 'Dans une étude à 21 °C, les grains sont transférés dans un milieu neuf tous les 3 jours, et leur masse augmente à chaque cycle.', sources: ['pmc3993195'] },
+          { text: 'Filtrer pour récupérer les grains, puis mettre le liquide en bouteille (seconde fermentation) ou au frais.', unsourced: true },
+        ],
+      },
+      {
         culture: 'yogurt', heading: 'Yaourt',
         items: [
           { text: 'Chauffer le lait à 85-95 °C pendant quelques minutes, puis le refroidir vers 43 °C.', sources: ['agroscope'] },
@@ -75,6 +83,13 @@ export const SHEETS: Sheet[] = [
         ],
       },
       {
+        culture: 'waterKefir', heading: 'Kéfir d’eau',
+        items: [
+          { text: 'Moisissure en surface, odeur putride ou colorations inhabituelles : le lot est à jeter.', unsourced: true, tone: 'danger' },
+          { text: 'Grains qui ne grossissent plus, liquide qui reste très sucré : cycles irréguliers ou température trop basse.', unsourced: true },
+        ],
+      },
+      {
         culture: 'yogurt', heading: 'Yaourt',
         items: [
           { text: 'Sérum en excès et forte acidité : temps dépassé, pas une contamination.', unsourced: true, tone: 'ok' },
@@ -109,6 +124,13 @@ export const SHEETS: Sheet[] = [
         items: [
           { text: 'La composition du kéfir évolue au réfrigérateur : garder la date de mise au frais.', sources: ['pmc8150857'] },
           { text: 'Les grains restent vigoureux avec des cycles réguliers et un lait renouvelé.', sources: ['pmc8150857'] },
+        ],
+      },
+      {
+        culture: 'waterKefir', heading: 'Kéfir d’eau',
+        items: [
+          { text: 'Seconde fermentation en bouteille fermée : le gaz s’accumule, la surpression est un risque physique. Ouvrir ou mettre au frais à temps.', unsourced: true, tone: 'danger' },
+          { text: 'Entre deux lots, garder les grains dans de l’eau sucrée au frais et les nourrir régulièrement (rubrique Hôtel de cultures).', unsourced: true },
         ],
       },
       {

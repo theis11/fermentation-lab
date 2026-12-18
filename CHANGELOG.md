@@ -8,7 +8,11 @@ Format : une section par version, la plus récente en haut. Le numéro suit `pac
 - **Recettes avec versions** : quantités, température, durée cible et déroulé ; chaque modification crée une version, chaque lot retient la sienne ; historique avec différences et bilan par version ; démarrage d’un lot en un geste (fiche de la recette, liste des recettes ou en tête de « Nouveau lot ») ; « Enregistrer comme recette » depuis un lot. Recettes incluses dans les sauvegardes.
 - **Stock d’ingrédients** : quantité calculée à partir des mouvements (achat, perte, inventaire), seuil d’alerte, contenance d’un paquet. Le thé, le sucre et le lait reliés à un usage sont décomptés au démarrage de chaque lot.
 - **Liste de courses** : ce qu’il faut racheter pour repasser au-dessus des seuils et couvrir les lots prévus (par recette), arrondi au paquet ; « J’ai acheté » enregistre l’achat ; liste libre à cocher ; partage en texte. Ligne « Courses » sur Aujourd’hui quand un seuil est franchi. Stock et liste inclus dans les sauvegardes.
+- **Kéfir d’eau** : quatrième culture. Nouveau lot (grains, sucre, volume), durée par défaut 24 à 72 h à 22 °C, seconde fermentation en bouteille, recettes, calculateur, guide pH, fiches pratiques, grains dans l’hôtel de cultures, sucre décompté du stock. Aucun seuil de pH par défaut : les sources lues n’en donnent pas.
 - **Fiche de production en Markdown** : « Exporter la fiche en Markdown » dans le détail d’un lot. Texte lisible tel quel ou dans une application de notes : en-tête de métadonnées, résumé et paramètres (identiques à la fiche PDF), recette et version, culture utilisée, ingrédients sortis du stock, tableau des mesures, journal.
+
+### Amélioré
+- Filtres par culture (Lots, lots ratés, bibliothèque) : les puces passent à la ligne au lieu de sortir de l’écran.
 
 ## 1.0.0 (2026-12-18)
 

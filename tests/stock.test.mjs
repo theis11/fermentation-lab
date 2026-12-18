@@ -36,7 +36,7 @@ test('formulaire d’ingrédient : unité liée à l’usage, usage et nom uniqu
   const f = { name: ' Sucre blond ', unit: 'g', use: '', minQty: '500', packSize: '1000', initialQty: '1 200' }
   assert.deepEqual(readIngredientForm({ ...f, initialQty: '1200' }, items).value, { name: 'Sucre blond', unit: 'g', minQty: 500, packSize: 1000 })
   assert.equal(readIngredientForm({ ...f, initialQty: '1200,5' }, items).initialQty, 1200.5)
-  assert.deepEqual(readIngredientForm({ ...f, use: 'sugarG', initialQty: '' }, items).errors, ['« Sucre » sert déjà pour : sucre des lots de kombucha.'])
+  assert.deepEqual(readIngredientForm({ ...f, use: 'sugarG', initialQty: '' }, items).errors, ['« Sucre » sert déjà pour : sucre des lots (kombucha, kéfir d’eau).'])
   assert.deepEqual(readIngredientForm({ ...f, use: 'sugarG', initialQty: '' }, items, 'sucre').errors, [])
   assert.deepEqual(readIngredientForm({ ...f, name: 'sucre', initialQty: '' }, items).errors, ['« sucre » existe déjà dans le stock.'])
   assert.deepEqual(readIngredientForm({ ...f, name: 'Lait', unit: 'g', use: 'milkMl', initialQty: '' }, items).errors, ['Lait des lots de kéfir : unité attendue « mL ».'])
@@ -88,7 +88,7 @@ test('liste de courses : lots prévus avec la dernière version de la recette', 
   const short = shoppingList(items, [mv('b', 'sucre', 100)], [{ recipeId: 'r', count: 2 }], [recipe], versions).lines.find(l => l.name === 'Sucre')
   assert.deepEqual([short.planned, short.need, short.packs, short.reasons], [320, 720, 1, ['seuil', 'prevu']])
   // Recette inconnue ou nombre nul : ignorés ; quantité de recette sans ingrédient relié : signalée.
-  assert.deepEqual(shoppingList([bottles], [mv('c', 'bout', 10)], [{ recipeId: 'r', count: 1 }, { recipeId: 'zz', count: 4 }, { recipeId: 'r', count: 0 }], [recipe], versions).unlinked, ['Thé des lots de kombucha', 'Sucre des lots de kombucha'])
+  assert.deepEqual(shoppingList([bottles], [mv('c', 'bout', 10)], [{ recipeId: 'r', count: 1 }, { recipeId: 'zz', count: 4 }, { recipeId: 'r', count: 0 }], [recipe], versions).unlinked, ['Thé des lots de kombucha', 'Sucre des lots (kombucha, kéfir d’eau)'])
 })
 
 test('texte à partager : paquets, lignes libres non cochées', () => {

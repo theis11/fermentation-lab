@@ -13,7 +13,8 @@ Interface chaude et sobre, inspirée du thé, du lait et de la cuisine : fond br
 | text | #f3ece0 | #231d14 | texte principal |
 | muted | #a89c88 | #6f6454 | texte secondaire |
 | kombucha | #c98a2b | #8f5e15 | accent kombucha, action principale |
-| kefir | #6c8ebf | #496a9a | accent kéfir |
+| kefir | #6c8ebf | #496a9a | accent kéfir de lait |
+| water-kefir | #b48fd6 | #7a4f9e | accent kéfir d'eau (phase 5) ; contraste AA vérifié par `tests/contrast.test.mjs` |
 | yogurt | #5fa88b | #35745b | accent yaourt |
 | danger | #db6a61 | #b2443b | retard, seuil dépassé |
 | ok | #7fb069 | #467337 | estimation, état sain |
@@ -42,7 +43,7 @@ Inter (ou police système en repli). Titre d'écran 30/Bold ; titre de carte 16/
 | --- | --- | --- | --- |
 | 1 | Aujourd'hui | dessiné | date, résumé (lots actifs, à contrôler), cartes triées par urgence, hôtel de cultures, bouton + |
 | 2 | Détail du lot | dessiné | statut, tuiles pH / température / fin estimée, courbe pH, étapes, boutons « Ajouter une mesure » et photo ; en bas, exports de la fiche (PDF, Markdown en phase 5) |
-| 3 | Nouveau lot | à dessiner | choix de la culture (3 grandes cartes), nom, volume, température prévue, démarrage ; kombucha : poids du SCOBY, thé, sucre ; kéfir : grains en g et lait en mL ; yaourt : température et durée |
+| 3 | Nouveau lot | à dessiner | choix de la culture (4 grandes cartes depuis la phase 5), nom, volume, température prévue, démarrage ; kombucha : poids du SCOBY, thé, sucre ; kéfir : grains en g et lait en mL ; kéfir d'eau : grains et sucre en g ; yaourt : température et durée |
 | 4 | Ajouter une mesure | à dessiner | pH, température, note, photo, date et heure ; clavier numérique ; avertissement si pH sous le seuil |
 | 5 | Lots | à dessiner | liste des lots actifs et archivés, filtre par culture, recherche, accès à l'archive des lots ratés |
 | 6 | Comparer | à dessiner | 2 à 6 lots alignés par jour, courbes superposées |

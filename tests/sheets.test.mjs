@@ -15,7 +15,7 @@ test('chaque point a une source connue ou la mention « non sourcé »', () => {
 })
 
 test('chaque culture a sa partie dans chaque fiche', () => {
-  for (const s of SHEETS) for (const c of ['kombucha', 'kefir', 'yogurt']) {
+  for (const s of SHEETS) for (const c of ['kombucha', 'kefir', 'waterKefir', 'yogurt']) {
     assert.ok(s.parts.some(p => p.culture === c), `${s.id} ${c}`)
   }
 })
@@ -29,7 +29,7 @@ test('filtre par culture : les parties générales restent', () => {
 
 test('part sourcée signalée ; toutes les sources sont des liens https', () => {
   const d = sourcedShare(SHEETS[0])
-  assert.equal(d.sourced, 11)
-  assert.equal(d.unsourced, 1)
+  assert.equal(d.sourced, 13)
+  assert.equal(d.unsourced, 2)
   for (const s of Object.values(SOURCES)) assert.equal(new URL(s.url).protocol, 'https:')
 })

@@ -21,9 +21,9 @@ export function themeTokens(css: string, selector: string): Record<string, strin
 
 export const BACKGROUNDS = ['bg', 'surface', 'surface-2'] as const
 /** Couleurs utilisées pour du texte (libellés, pastilles, alertes) : 4,5:1 exigé. */
-export const TEXT_TOKENS = ['text', 'muted', 'kombucha', 'kefir', 'yogurt', 'danger', 'ok'] as const
+export const TEXT_TOKENS = ['text', 'muted', 'kombucha', 'kefir', 'water-kefir', 'yogurt', 'danger', 'ok'] as const
 /** Fonds de bouton portant du texte `--on-accent`. */
-export const ACCENTS = ['kombucha', 'kefir', 'yogurt', 'danger'] as const
+export const ACCENTS = ['kombucha', 'kefir', 'water-kefir', 'yogurt', 'danger'] as const
 /** Couleurs purement graphiques (courbes) : 3:1 exigé (WCAG 1.4.11). */
 export const SERIES = ['series-1', 'series-2', 'series-3', 'series-4', 'series-5', 'series-6'] as const
 

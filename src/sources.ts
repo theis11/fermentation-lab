@@ -2,6 +2,8 @@
  * Sources pratiques (guides d'universités et d'autorités, articles) citées par le document d'audit
  * « Audit fermentation : kombucha, kéfir, yaourt » du 18 décembre 2026. L'audit précise qu'il s'appuie
  * sur des extraits, pas sur une lecture complète de chaque document.
+ * Les sources du kéfir d'eau (phase 5) ne viennent pas de l'audit : ajoutées d'après les résumés et
+ * extraits des articles, sans lecture complète.
  */
 export const SOURCES = {
   ksu: { label: 'Kansas State University', url: 'https://bookstore.ksre.ksu.edu/download/kombucha-fermentation_MF3672' },
@@ -26,6 +28,8 @@ export const SOURCES = {
   pubmed37427487: { label: 'PubMed 37427487', url: 'https://www.pubmed.gov/37427487/' },
   uspto12317904: { label: 'USPTO 12317904', url: 'https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12317904' },
   uspto9808022: { label: 'USPTO 9808022', url: 'https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9808022' },
+  pmc3993195: { label: 'Laureys et De Vuyst, Appl. Environ. Microbiol. 2014 (PMC3993195)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3993195' },
+  pmc11259891: { label: 'Revue sur le kéfir d’eau, 2024 (PMC11259891)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11259891/' },
   connectsci: { label: 'Fiche d’évidence sur le kombucha', url: 'https://connectsci.au/hc/article-split/10/1/93/34817/Kombucha' },
 } as const satisfies Record<string, { label: string; url: string }>
 
