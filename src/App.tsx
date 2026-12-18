@@ -8,7 +8,8 @@ import { fmtDate } from './format.ts'
 import { backupFileName, buildBackup, measuresCsv, parseBackup, planImport, type BackupData } from './backup.ts'
 import { autoBackupIfDue, latest, readSlots, writeAutoBackup } from './autobackup.ts'
 import { autoLocation } from './autostore.ts'
-import { isShareCancel, shareTextFile } from './files.ts'
+import { isShareCancel, shareBinaryFile, shareTextFile } from './files.ts'
+import { lotPdf, MAX_PHOTOS, pdfFileName } from './lotReport.ts'
 import { Empty, PermissionBanner } from './ui.tsx'
 import { Today } from './screens/Today.tsx'
 import { Lots } from './screens/Lots.tsx'
@@ -316,6 +317,14 @@ export function App() {
         }}
         onStage={to => update(moveToStage(current, to, Date.now()), `Étape : ${STAGE_TEXT[to]}`)}
         onFail={(reason, note) => update(markFailed(current, Date.now(), reason, note), `Lot raté : ${reason}${note.trim() ? ` · ${note.trim()}` : ''}`, 'echec')}
+        onExportPdf={async () => {
+          const at = Date.now()
+          const thumbs = await db().listThumbs(current.id).catch(() => [] as Photo[])
+          const photos = await Promise.all(thumbs.slice(-MAX_PHOTOS).map(async t => ({ at: t.at, jpeg: new Uint8Array(await t.blob.arrayBuffer()) })))
+          const bytes = lotPdf({ lot: current, events: byLot.get(current.id) ?? [], photos, now: at, q10: settings.q10, fmt: fmtDate })
+          try { await shareBinaryFile(pdfFileName(current, at), bytes, 'application/pdf', `Fiche ${current.name}`) } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
+          return `Fiche PDF prête (${Math.max(1, Math.round(bytes.length / 1024))} Ko).`
+        }}
         onStartDate={async t => {
           try {
             const next = changeStartDate(current, t, Date.now())
