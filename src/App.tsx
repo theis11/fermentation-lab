@@ -5,13 +5,15 @@ import { changeStartDate, moveToStage } from './lots.ts'
 import { DEFAULT_SETTINGS, resolveTheme } from './settings.ts'
 import { permissionState, requestPermission, setupActions, syncAllReminders, syncLotReminders, type PermState } from './notify.ts'
 import { fmtDate } from './format.ts'
+import { backupFileName, buildBackup, measuresCsv, parseBackup, planImport } from './backup.ts'
+import { isShareCancel, shareTextFile } from './files.ts'
 import { Empty, PermissionBanner } from './ui.tsx'
 import { Today } from './screens/Today.tsx'
 import { Lots } from './screens/Lots.tsx'
 import { NewLot } from './screens/NewLot.tsx'
 import { Detail } from './screens/Detail.tsx'
 import { AddMeasure } from './screens/AddMeasure.tsx'
-import { Settings } from './screens/Settings.tsx'
+import { Settings, type BackupActions } from './screens/Settings.tsx'
 import type { Lot, LotEvent, Settings as S, Stage } from './types.ts'
 
 type Tab = 'today' | 'lots' | 'science' | 'settings'
@@ -131,6 +133,37 @@ export function App() {
     })
   }
 
+  const backup: BackupActions = {
+    async exportJson() {
+      const now = Date.now()
+      const [l, e, st] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings()])
+      try {
+        await shareTextFile(backupFileName(now, 'json'), JSON.stringify(buildBackup({ lots: l, events: e, settings: st }, now), null, 1), 'application/json', 'Sauvegarde Fermentation Lab')
+      } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
+      return `Export prêt : ${l.length} lot${l.length > 1 ? 's' : ''}, ${e.length} événement${e.length > 1 ? 's' : ''}.`
+    },
+    async exportCsv() {
+      const now = Date.now()
+      const [l, e] = await Promise.all([db().listLots(), db().listEvents()])
+      const n = e.filter(x => x.type === 'mesure').length
+      if (!n) return 'Aucune mesure à exporter.'
+      try { await shareTextFile(backupFileName(now, 'csv'), '\uFEFF' + measuresCsv(l, e), 'text/csv', 'Mesures Fermentation Lab') } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
+      return `Export CSV prêt : ${n} mesure${n > 1 ? 's' : ''}.`
+    },
+    async importFile(text) {
+      const data = parseBackup(text)
+      const [l, e] = await Promise.all([db().listLots(), db().listEvents()])
+      const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id) })
+      await db().importData(plan.lots, plan.events)
+      // Installation vide : les réglages de la sauvegarde sont repris aussi.
+      if (l.length === 0) await db().putSettings(data.settings)
+      const fresh = await reload()
+      if (fresh) await syncAllReminders(fresh.lots, fresh.settings.reminderAdvanceH).catch(() => {})
+      const skipped = plan.skippedLots ? ` ${plan.skippedLots} lot${plan.skippedLots > 1 ? 's' : ''} déjà présent${plan.skippedLots > 1 ? 's' : ''}, ignoré${plan.skippedLots > 1 ? 's' : ''}.` : ''
+      return `Import réussi : ${plan.lots.length} lot${plan.lots.length > 1 ? 's' : ''} et ${plan.events.length} événement${plan.events.length > 1 ? 's' : ''} ajoutés.${skipped}`
+    },
+  }
+
   const tab: Tab = 'from' in view ? view.from : view.name
   const go = (v: View) => { setView(v); window.scrollTo(0, 0) }
   const open = (id: string) => go({ name: 'detail', id, from: tab })
@@ -178,7 +211,7 @@ export function App() {
   else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} />
   else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} />
   else if (view.name === 'science') content = <><div className="head"><h1>Science</h1></div><Empty icon={<BookOpen size={40} />}>La bibliothèque de références arrive dans une prochaine version.</Empty></>
-  else content = <Settings settings={settings} perm={perm} onPerm={setPerm} onChange={saveSettings} />
+  else content = <Settings settings={settings} perm={perm} onPerm={setPerm} onChange={saveSettings} backup={backup} />
 
   const showBanner = !loading && !loadError && view.name !== 'settings' && (view.name === 'today' || view.name === 'lots' || view.name === 'detail')
   return (

@@ -42,7 +42,7 @@ export interface Lot {
   endedAt?: number
 }
 
-export type EventType = 'demarrage' | 'mesure' | 'note' | 'etape' | 'echec'
+export type EventType = 'demarrage' | 'mesure' | 'note' | 'photo' | 'etape' | 'nourrissage' | 'recolte' | 'echec'
 
 export interface LotEvent {
   id: string

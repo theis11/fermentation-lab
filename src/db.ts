@@ -42,7 +42,21 @@ export function createDb(factory: IDBFactory = globalThis.indexedDB, name = DB_N
     })
   }
 
+  /** Import : ajout seul (`add`), lots et événements dans une même transaction : tout ou rien. */
+  async function importData(lots: Lot[], events: LotEvent[]): Promise<void> {
+    const db = await open()
+    return new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['lots', 'events'], 'readwrite')
+      for (const l of lots) tx.objectStore('lots').add(l)
+      for (const e of events) tx.objectStore('events').add(e)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+      tx.onabort = () => reject(tx.error ?? new Error('Import annulé.'))
+    })
+  }
+
   return {
+    importData,
     listLots: () => run<Lot[]>('lots', 'readonly', s => s.getAll()),
     putLot: (lot: Lot) => run('lots', 'readwrite', s => s.put(lot)),
     listEvents: () => run<LotEvent[]>('events', 'readonly', s => s.getAll()),
