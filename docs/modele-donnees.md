@@ -9,7 +9,7 @@ Stockage IndexedDB, base `fermentation-lab`, versionnée (migrations dans `src/m
 - **Mesure** (données d'un événement) : pH, température, note de pellicule et poids du SCOBY (kombucha).
 - **Rappel** : id déterministe `lotId:etape:decalage`, date, état (programmé, envoyé, reporté, fait).
 - **Réglages** : thème, seuil de pH par culture, avance des rappels, heures calmes.
-- **Référence scientifique** : id, titre, auteurs, année, revue, lien, thème, résumé, limites, vérifiée le.
+- **Référence scientifique** : id, titre, auteurs, année, revue, lien, thème, résumé, limites, vérifiée le. Implémentation : `src/data/science.json` (figé dans l'application, pas en base), avec en plus `label` (libellé du cadrage), `identifier` (PMID, PMC, DOI ou NBK, tiré du lien), `level` (consensus, essais, revue, observationnel, animal) et `levelLabel` (niveau écrit dans le cadrage). Un champ absent du cadrage reste vide (`""` ou `null`) : rien n'est complété de mémoire.
 
 ## Statuts d'un lot (machine à états)
 Kombucha : première fermentation, prêt à goûter, contrôle en retard, seconde fermentation, prêt à refroidir, au frais, terminé.
