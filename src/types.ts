@@ -48,6 +48,9 @@ export interface Lot {
   f1EndedAt?: number
   /** Culture de l'hôtel utilisée pour ce lot. */
   cultureId?: string
+  /** Lot raté : raison (liste FAIL_REASONS) et note libre. */
+  failReason?: string
+  failNote?: string
 }
 
 export type EventType = 'demarrage' | 'mesure' | 'note' | 'photo' | 'etape' | 'nourrissage' | 'recolte' | 'echec'

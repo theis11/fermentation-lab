@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, DatabaseZap, FlaskConical, Home, SlidersHorizontal } from 'lucide-react'
 import { db } from './db.ts'
-import { changeStartDate, moveToStage } from './lots.ts'
+import { changeStartDate, markFailed, moveToStage } from './lots.ts'
 import { DEFAULT_SETTINGS, resolveTheme } from './settings.ts'
 import { permissionState, requestPermission, setupActions, syncAllReminders, syncCultureReminders, syncLotReminders, type PermState } from './notify.ts'
 import { fmtDate } from './format.ts'
@@ -15,13 +15,14 @@ import { Detail } from './screens/Detail.tsx'
 import { AddMeasure } from './screens/AddMeasure.tsx'
 import { Settings, type BackupActions } from './screens/Settings.tsx'
 import { Compare } from './screens/Compare.tsx'
+import { Failed } from './screens/Failed.tsx'
 import { suggestDuration } from './suggest.ts'
 import { Hotel } from './screens/Hotel.tsx'
 import { CultureDetail } from './screens/CultureDetail.tsx'
 import type { CultureEvent, CultureStock, Lot, LotEvent, Settings as S, Stage } from './types.ts'
 
 type Tab = 'today' | 'lots' | 'science' | 'settings'
-type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab } | { name: 'hotel'; from: Tab } | { name: 'culture'; cultureId: string; from: Tab }
+type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab } | { name: 'hotel'; from: Tab } | { name: 'failed'; from: Tab } | { name: 'culture'; cultureId: string; from: Tab }
 
 const uid = () => crypto.randomUUID()
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -226,7 +227,7 @@ export function App() {
       <Detail lot={current} events={byLot.get(current.id) ?? []} now={now} q10={settings.q10} back={() => go({ name: view.from })}
         onAddMeasure={() => go({ name: 'measure', id: current.id, from: view.from })}
         onStage={to => update(moveToStage(current, to, Date.now()), `Étape : ${STAGE_TEXT[to]}`)}
-        onFail={() => update(moveToStage(current, 'done', Date.now(), true), 'Lot raté', 'echec')}
+        onFail={(reason, note) => update(markFailed(current, Date.now(), reason, note), `Lot raté : ${reason}${note.trim() ? ` · ${note.trim()}` : ''}`, 'echec')}
         onStartDate={async t => {
           try {
             const next = changeStartDate(current, t, Date.now())
@@ -255,7 +256,8 @@ export function App() {
         onEvent={e => stockEvent(c.id, e)} onUpdate={updateStock} />
     )
   }
-  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} />
+  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} onFailed={() => go({ name: 'failed', from: 'lots' })} />
+  else if (view.name === 'failed') content = <Failed lots={lots} back={() => go({ name: view.from })} open={id => go({ name: 'detail', id, from: 'lots' })} />
   else if (view.name === 'compare') content = <Compare lots={view.ids.map(id => lots.find(l => l.id === id)).filter((l): l is Lot => !!l)} events={byLot} back={() => go({ name: view.from })} />
   else if (view.name === 'science') content = <><div className="head"><h1>Science</h1></div><Empty icon={<BookOpen size={40} />}>La bibliothèque de références arrive dans une prochaine version.</Empty></>
   else content = <Settings settings={settings} perm={perm} onPerm={setPerm} onChange={saveSettings} backup={backup} />

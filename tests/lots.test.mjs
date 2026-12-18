@@ -155,3 +155,28 @@ test('saisie de date locale : aller-retour, date invalide', () => {
   assert.ok(Number.isNaN(fromLocalInput('2026-02-31T10:00')))
   assert.ok(Number.isNaN(fromLocalInput('')))
 })
+
+test('lot raté : raison obligatoire, note facultative, archivé', async () => {
+  const { markFailed, failedArchive } = await import('../src/lots.ts')
+  const l = make('k', 'kombucha')
+  assert.throws(() => markFailed(l, 5, '  '), /raison/)
+  const f = markFailed(l, 5, 'Moisissure', '  taches vertes  ')
+  assert.deepEqual([f.archived, f.failed, f.stage, f.endedAt, f.failReason, f.failNote], [true, true, 'done', 5, 'Moisissure', 'taches vertes'])
+  assert.equal('failNote' in markFailed(l, 5, 'Autre', ''), false)
+  assert.equal(f.f1EndedAt, undefined, 'un lot raté ne compte pas comme une première étape terminée')
+})
+
+test('archive des ratés : récents d’abord, décompte par raison, filtre', async () => {
+  const { markFailed, failedArchive } = await import('../src/lots.ts')
+  const lots = [
+    markFailed(make('a', 'kombucha'), 1, 'Moisissure'),
+    markFailed(make('b', 'kefir'), 3, 'Odeur anormale'),
+    markFailed(make('c', 'kombucha'), 2, 'Moisissure', 'encore'),
+    moveToStage(make('d', 'kombucha'), 'done', 4),
+    { ...moveToStage(make('e', 'yogurt'), 'done', 0, true) },
+  ]
+  const all = failedArchive(lots)
+  assert.deepEqual(all.lots.map(l => l.id), ['b', 'c', 'a', 'e'])
+  assert.deepEqual(all.byReason, [{ reason: 'Moisissure', count: 2 }, { reason: 'Non précisée', count: 1 }, { reason: 'Odeur anormale', count: 1 }])
+  assert.deepEqual(failedArchive(lots, 'kombucha').lots.map(l => l.id), ['c', 'a'])
+})

@@ -6,6 +6,7 @@ import { fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../format.ts'
 import { estimateEnd, formatEstimate } from '../estimate.ts'
 import { Back } from '../ui.tsx'
 import { LotChart } from '../Chart.tsx'
+import { FAIL_REASONS } from '../lots.ts'
 import type { Culture, Lot, LotEvent, Stage } from '../types.ts'
 
 const NEXT: Record<Culture, Partial<Record<Stage, { to: Stage; label: string }>>> = {
@@ -29,7 +30,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onStage, onF
   lot: Lot; events: LotEvent[]; now: number; q10: number; back: () => void
   onAddMeasure: () => void
   onStage: (to: Stage) => Promise<void>
-  onFail: () => Promise<void>
+  onFail: (reason: string, note: string) => Promise<void>
   onStartDate: (t: number) => Promise<string | null>
 }) {
   const st = computeStatus(lot, events, now)
@@ -44,6 +45,10 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onStage, onF
   const [editing, setEditing] = useState(false)
   const [start, setStart] = useState(toLocalInput(lot.startedAt))
   const [err, setErr] = useState('')
+  const [failing, setFailing] = useState(false)
+  const [reason, setReason] = useState('')
+  const [failNote, setFailNote] = useState('')
+  const [failErr, setFailErr] = useState('')
 
   async function saveStart() {
     const t = fromLocalInput(start)
@@ -123,8 +128,32 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onStage, onF
 
       <div className="btns">
         {next && <button onClick={() => onStage(next.to)}>{next.label}</button>}
-        {!lot.archived && <button className="danger" onClick={() => { if (confirm('Marquer ce lot comme raté ? Il sera archivé.')) onFail() }}>Marquer comme raté</button>}
+        {!lot.archived && !failing && <button className="danger" onClick={() => setFailing(true)}>Marquer comme raté</button>}
       </div>
+      {failing && (
+        <div className="confirm" style={{ marginTop: 12 }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '1rem' }}>Lot raté</h2>
+          <label className="field">Raison
+            <select value={reason} onChange={e => setReason(e.target.value)}>
+              <option value="">Choisir…</option>
+              {FAIL_REASONS.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </label>
+          <label className="field">Note<textarea rows={3} value={failNote} onChange={e => setFailNote(e.target.value)} placeholder="ce qui s’est passé, ce que tu changeras la prochaine fois…" /></label>
+          {failErr && <p className="warn" role="alert">{failErr}</p>}
+          <p className="meta" style={{ marginBottom: 8 }}>Le lot sera archivé dans l’archive des ratés. Dans le doute (moisissure, odeur), ne pas consommer.</p>
+          <div className="btns">
+            <button className="danger" onClick={async () => { if (!reason) return setFailErr('Choisis une raison.'); await onFail(reason, failNote) }}>Archiver comme raté</button>
+            <button onClick={() => { setFailing(false); setFailErr('') }}>Annuler</button>
+          </div>
+        </div>
+      )}
+      {lot.failed && (
+        <div className="card" style={{ borderLeftColor: 'var(--danger)' }}>
+          <h2>Lot raté</h2>
+          <p><b>{lot.failReason ?? 'Raison non précisée'}</b>{lot.failNote ? ` · ${lot.failNote}` : ''}</p>
+        </div>
+      )}
     </>
   )
 }

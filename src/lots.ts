@@ -112,3 +112,32 @@ export function checkMeasure(lot: Lot, input: MeasureInput, now: number): Measur
     },
   }
 }
+
+/** Raisons proposées pour un lot raté (la dernière laisse la note expliquer). */
+export const FAIL_REASONS = [
+  'Moisissure',
+  'Odeur anormale',
+  'pH pas assez acide',
+  'Trop fermenté',
+  'Contamination (levures, insectes…)',
+  'Oubli, durée dépassée',
+  'Autre',
+] as const
+
+/** Lot raté : archivé avec sa raison et sa note. La raison est obligatoire, la note facultative. */
+export function markFailed(lot: Lot, now: number, reason: string, note = ''): Lot {
+  const r = reason.trim()
+  if (!r) throw new Error('Choisis une raison.')
+  const n = note.trim()
+  const done = moveToStage(lot, 'done', now, true)
+  return { ...done, failReason: r, ...(n ? { failNote: n } : {}) }
+}
+
+/** Archive des ratés : les plus récents d'abord, avec le décompte par raison (la plus fréquente en tête). */
+export function failedArchive(lots: Lot[], culture: CultureFilter = 'all'): { lots: Lot[]; byReason: { reason: string; count: number }[] } {
+  const failed = lots.filter(l => l.failed && (culture === 'all' || l.culture === culture)).sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))
+  const counts = new Map<string, number>()
+  for (const l of failed) { const r = l.failReason ?? 'Non précisée'; counts.set(r, (counts.get(r) ?? 0) + 1) }
+  const byReason = [...counts.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason))
+  return { lots: failed, byReason }
+}
