@@ -1,9 +1,9 @@
 import { DB_VERSION, upgrade } from './migrations.ts'
 import { normalizeSettings } from './settings.ts'
-import type { CultureEvent, CultureStock, Lot, LotEvent, Photo, Settings } from './types.ts'
+import type { CultureEvent, CultureStock, Lot, LotEvent, Photo, Recipe, RecipeVersion, Settings } from './types.ts'
 
 export const DB_NAME = 'fermentation-lab'
-type StoreName = 'lots' | 'events' | 'settings' | 'cultures' | 'cultureEvents' | 'photos' | 'thumbs'
+type StoreName = 'lots' | 'events' | 'settings' | 'cultures' | 'cultureEvents' | 'photos' | 'thumbs' | 'recipes' | 'recipeVersions'
 
 /**
  * Accès à la base. La fabrique IndexedDB est injectable pour les tests (fake-indexeddb sous Node).
@@ -43,10 +43,12 @@ export function createDb(factory: IDBFactory = globalThis.indexedDB, name = DB_N
   }
 
   /** Import : ajout seul (`add`), lots et événements dans une même transaction : tout ou rien. */
-  async function importData(lots: Lot[], events: LotEvent[], cultures: CultureStock[] = [], cultureEvents: CultureEvent[] = []): Promise<void> {
+  async function importData(lots: Lot[], events: LotEvent[], cultures: CultureStock[] = [], cultureEvents: CultureEvent[] = [], recipes: Recipe[] = [], recipeVersions: RecipeVersion[] = []): Promise<void> {
     const db = await open()
     return new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(['lots', 'events', 'cultures', 'cultureEvents'], 'readwrite')
+      const tx = db.transaction(['lots', 'events', 'cultures', 'cultureEvents', 'recipes', 'recipeVersions'], 'readwrite')
+      for (const r of recipes) tx.objectStore('recipes').add(r)
+      for (const v of recipeVersions) tx.objectStore('recipeVersions').add(v)
       for (const l of lots) tx.objectStore('lots').add(l)
       for (const e of events) tx.objectStore('events').add(e)
       for (const c of cultures) tx.objectStore('cultures').add(c)
@@ -98,8 +100,22 @@ export function createDb(factory: IDBFactory = globalThis.indexedDB, name = DB_N
     return () => undefined
   })
 
+  /** Nouvelle recette et sa version 1, ensemble (tout ou rien). */
+  const addRecipe = (r: Recipe, v: RecipeVersion) => tx(['recipes', 'recipeVersions'], 'readwrite', t => {
+    t.objectStore('recipes').add(r)
+    t.objectStore('recipeVersions').add(v)
+    return () => undefined
+  })
+
   return {
     importData,
+    addRecipe,
+    listRecipes: () => run<Recipe[]>('recipes', 'readonly', s => s.getAll()),
+    /** Renommer ou retirer une recette (ses versions ne changent pas). */
+    putRecipe: (r: Recipe) => run('recipes', 'readwrite', s => s.put(r)),
+    listRecipeVersions: () => run<RecipeVersion[]>('recipeVersions', 'readonly', s => s.getAll()),
+    /** Versions en ajout seul : `add` refuse d'écraser une version existante. */
+    addRecipeVersion: (v: RecipeVersion) => run('recipeVersions', 'readwrite', s => s.add(v)),
     addPhoto,
     listThumbs,
     latestThumbs,

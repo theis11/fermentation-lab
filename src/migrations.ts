@@ -60,6 +60,11 @@ export const MIGRATIONS: Step[] = [
     db.createObjectStore('photos', { keyPath: 'id' })
     db.createObjectStore('thumbs', { keyPath: 'id' }).createIndex('lotAt', ['lotId', 'at'])
   },
+  // version 5 : recettes et leurs versions (versions en ajout seul)
+  db => {
+    db.createObjectStore('recipes', { keyPath: 'id' })
+    db.createObjectStore('recipeVersions', { keyPath: 'id' }).createIndex('recipeId', 'recipeId')
+  },
 ]
 
 export const DB_VERSION = MIGRATIONS.length

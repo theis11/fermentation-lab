@@ -9,8 +9,34 @@ const v1Lot = (id, extra = {}) => ({
   id, culture: 'kombucha', name: id, startedAt: 0, stage: 'f1', stageStartedAt: 0, tempC: 24, profile: PROFILES.kombucha, ...extra,
 })
 
-test('version courante de la base : 4', () => {
-  assert.equal(DB_VERSION, 4)
+test('version courante de la base : 5', () => {
+  assert.equal(DB_VERSION, 5)
+})
+
+test('migration v4 → v5 : recettes ajoutées, lots, photos et cultures intacts', async () => {
+  const factory = new IDBFactory()
+  const v4 = createDb(factory, 'fl', 4)
+  const lot = migrateLotV1toV2(v1Lot('a'))
+  await v4.putLot(lot)
+  await v4.putCulture({ id: 'c', type: 'scoby', name: 'Mère', createdAt: 0 })
+  await v4.close()
+  const v5 = createDb(factory, 'fl', 5)
+  assert.deepEqual(await v5.listLots(), [lot])
+  assert.equal((await v5.listCultures()).length, 1)
+  assert.deepEqual(await v5.listRecipes(), [])
+  const r = { id: 'r', culture: 'kombucha', name: 'Classique', createdAt: 1 }
+  const v = { id: 'v1', recipeId: 'r', n: 1, createdAt: 1, tempC: 24, params: { volumeL: 2 }, minHours: 168, maxHours: 240 }
+  await v5.addRecipe(r, v)
+  await v5.addRecipeVersion({ ...v, id: 'v2', n: 2, params: { volumeL: 3 } })
+  // Une version existante ne peut pas être écrasée.
+  await assert.rejects(v5.addRecipeVersion({ ...v, params: { volumeL: 9 } }))
+  assert.deepEqual((await v5.listRecipeVersions()).map(x => [x.id, x.params.volumeL]).sort(), [['v1', 2], ['v2', 3]])
+  await v5.putRecipe({ ...r, archived: true })
+  assert.equal((await v5.listRecipes())[0].archived, true)
+  // Recette et version 1 vont ensemble : un identifiant en double annule les deux.
+  await assert.rejects(v5.addRecipe({ ...r, id: 'r2' }, v))
+  assert.equal((await v5.listRecipes()).length, 1)
+  await v5.close()
 })
 
 test('migration v2 → v3 : hôtel de cultures ajouté, lots et réglages intacts', async () => {
