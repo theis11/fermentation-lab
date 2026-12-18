@@ -66,6 +66,8 @@ export interface LotEvent {
   scobyG?: number
   /** Kombucha : note de pellicule. */
   pellicle?: string
+  /** Événement « photo » : identifiant de la photo (magasins photos et thumbs). */
+  photoId?: string
   text?: string
 }
 
@@ -105,3 +107,7 @@ export interface CultureEvent {
   weightG?: number
   text?: string
 }
+
+/** Photo d'un lot. L'image (réduite) et sa miniature sont dans deux magasins distincts. */
+export interface PhotoMeta { id: string; lotId: string; at: number; width: number; height: number }
+export interface Photo extends PhotoMeta { blob: Blob }

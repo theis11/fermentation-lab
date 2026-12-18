@@ -19,7 +19,8 @@ import { Failed } from './screens/Failed.tsx'
 import { suggestDuration } from './suggest.ts'
 import { Hotel } from './screens/Hotel.tsx'
 import { CultureDetail } from './screens/CultureDetail.tsx'
-import type { CultureEvent, CultureStock, Lot, LotEvent, Settings as S, Stage } from './types.ts'
+import type { CultureEvent, CultureStock, Lot, LotEvent, Photo, Settings as S, Stage } from './types.ts'
+import { checkImageFile, makeImages } from './photos.ts'
 
 type Tab = 'today' | 'lots' | 'science' | 'settings'
 type View = { name: Tab } | { name: 'new'; from: Tab } | { name: 'detail'; id: string; from: Tab } | { name: 'measure'; id: string; from: Tab } | { name: 'compare'; ids: string[]; from: Tab } | { name: 'hotel'; from: Tab } | { name: 'failed'; from: Tab } | { name: 'culture'; cultureId: string; from: Tab }
@@ -35,6 +36,8 @@ export function App() {
   const [events, setEvents] = useState<LotEvent[]>([])
   const [stocks, setStocks] = useState<CultureStock[]>([])
   const [stockEvents, setStockEvents] = useState<CultureEvent[]>([])
+  const [covers, setCovers] = useState<Map<string, Photo>>(new Map())
+  const [photoVersion, setPhotoVersion] = useState(0)
   const [settings, setSettings] = useState<S>(DEFAULT_SETTINGS)
   const [view, setView] = useState<View>({ name: 'today' })
   const [now, setNow] = useState(Date.now())
@@ -49,6 +52,8 @@ export function App() {
     try {
       const [l, e, s, c, ce] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents()])
       setLots(l); setEvents(e); setSettings(s); setStocks(c); setStockEvents(ce); setLoadError(null)
+      // Listes : seulement la dernière miniature de chaque lot (jamais les images complètes).
+      db().latestThumbs(l.map(x => x.id)).then(setCovers).catch(() => setCovers(new Map()))
       return { lots: l, settings: s }
     } catch (err) {
       setLoadError(errText(err))
@@ -226,6 +231,26 @@ export function App() {
     content = (
       <Detail lot={current} events={byLot.get(current.id) ?? []} now={now} q10={settings.q10} back={() => go({ name: view.from })}
         onAddMeasure={() => go({ name: 'measure', id: current.id, from: view.from })}
+        photoVersion={photoVersion}
+        onAddPhoto={async f => {
+          const bad = checkImageFile(f)
+          if (bad) { setToast(bad); return }
+          await guard('Photo non enregistrée', async () => {
+            const { full, thumb } = await makeImages(f)
+            const id = uid(), at = Date.now()
+            await db().addPhoto({ id, lotId: current.id, at, blob: full.blob, width: full.width, height: full.height },
+              { id, lotId: current.id, at, blob: thumb.blob, width: thumb.width, height: thumb.height },
+              { id: uid(), lotId: current.id, at, type: 'photo', photoId: id, text: 'Photo ajoutée' })
+          })
+          setPhotoVersion(v => v + 1)
+        }}
+        onDeletePhoto={async id => {
+          await guard('Suppression impossible', async () => {
+            await db().deletePhoto(id)
+            await db().addEvent({ id: uid(), lotId: current.id, at: Date.now(), type: 'note', text: 'Photo supprimée' })
+          })
+          setPhotoVersion(v => v + 1)
+        }}
         onQuickSave={async e => {
           let ok = false
           await guard('Mesure non enregistrée', async () => { await db().addEvent({ ...e, id: uid() }); ok = true })
@@ -251,7 +276,7 @@ export function App() {
         }} />
     )
   } else if (view.name === 'new') content = <NewLot count={lots.length} stocks={stocks} suggest={c => suggestDuration(lots, byLot, c)} onCreate={create} onCancel={() => go({ name: view.from })} />
-  else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} stocks={stocks} stockEvents={stockEvents} openHotel={() => go({ name: 'hotel', from: 'today' })} openStock={id => go({ name: 'culture', cultureId: id, from: 'today' })} />
+  else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} covers={covers} stocks={stocks} stockEvents={stockEvents} openHotel={() => go({ name: 'hotel', from: 'today' })} openStock={id => go({ name: 'culture', cultureId: id, from: 'today' })} />
   else if (view.name === 'hotel') content = <Hotel stocks={stocks} events={stockEvents} now={now} back={() => go({ name: view.from })} open={id => go({ name: 'culture', cultureId: id, from: view.from })} onCreate={createStock} />
   else if (view.name === 'culture') {
     const c = stocks.find(x => x.id === view.cultureId)
@@ -261,7 +286,7 @@ export function App() {
         onEvent={e => stockEvent(c.id, e)} onUpdate={updateStock} />
     )
   }
-  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} onFailed={() => go({ name: 'failed', from: 'lots' })} />
+  else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} covers={covers} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} onFailed={() => go({ name: 'failed', from: 'lots' })} />
   else if (view.name === 'failed') content = <Failed lots={lots} back={() => go({ name: view.from })} open={id => go({ name: 'detail', id, from: 'lots' })} />
   else if (view.name === 'compare') content = <Compare lots={view.ids.map(id => lots.find(l => l.id === id)).filter((l): l is Lot => !!l)} events={byLot} back={() => go({ name: view.from })} />
   else if (view.name === 'science') content = <><div className="head"><h1>Science</h1></div><Empty icon={<BookOpen size={40} />}>La bibliothèque de références arrive dans une prochaine version.</Empty></>

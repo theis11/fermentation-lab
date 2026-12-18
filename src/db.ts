@@ -1,9 +1,9 @@
 import { DB_VERSION, upgrade } from './migrations.ts'
 import { normalizeSettings } from './settings.ts'
-import type { CultureEvent, CultureStock, Lot, LotEvent, Settings } from './types.ts'
+import type { CultureEvent, CultureStock, Lot, LotEvent, Photo, Settings } from './types.ts'
 
 export const DB_NAME = 'fermentation-lab'
-type StoreName = 'lots' | 'events' | 'settings' | 'cultures' | 'cultureEvents'
+type StoreName = 'lots' | 'events' | 'settings' | 'cultures' | 'cultureEvents' | 'photos' | 'thumbs'
 
 /**
  * Accès à la base. La fabrique IndexedDB est injectable pour les tests (fake-indexeddb sous Node).
@@ -57,8 +57,55 @@ export function createDb(factory: IDBFactory = globalThis.indexedDB, name = DB_N
     })
   }
 
+  function tx<T>(stores: StoreName[], mode: IDBTransactionMode, fn: (t: IDBTransaction) => () => T): Promise<T> {
+    return open().then(db => new Promise<T>((resolve, reject) => {
+      const t = db.transaction(stores, mode)
+      const result = fn(t)
+      t.oncomplete = () => resolve(result())
+      t.onerror = () => reject(t.error)
+      t.onabort = () => reject(t.error ?? new Error('Transaction annulée.'))
+    }))
+  }
+
+  /** Photo : image, miniature et événement du journal écrits ensemble (tout ou rien). */
+  const addPhoto = (photo: Photo, thumb: Photo, event: LotEvent) => tx(['photos', 'thumbs', 'events'], 'readwrite', t => {
+    t.objectStore('photos').add(photo)
+    t.objectStore('thumbs').add(thumb)
+    t.objectStore('events').add(event)
+    return () => undefined
+  })
+
+  /** Miniatures d'un lot, de la plus ancienne à la plus récente (jamais les images complètes). */
+  const listThumbs = (lotId: string) => run<Photo[]>('thumbs', 'readonly', s => s.index('lotAt').getAll(IDBKeyRange.bound([lotId, -Infinity], [lotId, Infinity])))
+
+  /** Dernière miniature de chaque lot demandé : un curseur inversé par lot, une seule transaction. */
+  const latestThumbs = (lotIds: string[]) => tx(['thumbs'], 'readonly', t => {
+    const out = new Map<string, Photo>()
+    const idx = t.objectStore('thumbs').index('lotAt')
+    for (const id of lotIds) {
+      idx.openCursor(IDBKeyRange.bound([id, -Infinity], [id, Infinity]), 'prev').onsuccess = ev => {
+        const cur = (ev.target as IDBRequest<IDBCursorWithValue | null>).result
+        if (cur) out.set(id, cur.value as Photo)
+      }
+    }
+    return () => out
+  })
+
+  /** Suppression d'une photo : image et miniature ; l'événement du journal reste (ajout seul). */
+  const deletePhoto = (id: string) => tx(['photos', 'thumbs'], 'readwrite', t => {
+    t.objectStore('photos').delete(id)
+    t.objectStore('thumbs').delete(id)
+    return () => undefined
+  })
+
   return {
     importData,
+    addPhoto,
+    listThumbs,
+    latestThumbs,
+    deletePhoto,
+    getPhoto: (id: string) => run<Photo | undefined>('photos', 'readonly', s => s.get(id)),
+    countPhotos: () => run<number>('photos', 'readonly', s => s.count()),
     listLots: () => run<Lot[]>('lots', 'readonly', s => s.getAll()),
     putLot: (lot: Lot) => run('lots', 'readwrite', s => s.put(lot)),
     listEvents: () => run<LotEvent[]>('events', 'readonly', s => s.getAll()),

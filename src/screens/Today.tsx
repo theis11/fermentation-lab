@@ -3,10 +3,10 @@ import { feedStatus, sortStocks } from '../hotel.ts'
 import { StockCard } from './Hotel.tsx'
 import { computeStatus, sortByUrgency } from '../status.ts'
 import { Empty, LotCard } from '../ui.tsx'
-import type { CultureEvent, CultureStock, Lot, LotEvent } from '../types.ts'
+import type { CultureEvent, CultureStock, Lot, LotEvent, Photo } from '../types.ts'
 
-export function Today({ lots, events, now, open, onNew, stocks, stockEvents, openHotel, openStock }: {
-  lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void
+export function Today({ lots, events, now, open, onNew, covers, stocks, stockEvents, openHotel, openStock }: {
+  lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void; covers: Map<string, Photo>
   stocks: CultureStock[]; stockEvents: CultureEvent[]; openHotel: () => void; openStock: (id: string) => void
 }) {
   const activeStocks = stocks.filter(s => !s.retired)
@@ -27,7 +27,7 @@ export function Today({ lots, events, now, open, onNew, stocks, stockEvents, ope
         <>
           <p className="meta">{active.length} lot{active.length > 1 ? 's' : ''} actif{active.length > 1 ? 's' : ''}{toCheck ? ` · ${toCheck} à contrôler` : ''}</p>
           <div className="section">À faire maintenant</div>
-          {active.map(a => <LotCard key={a.lot.id} lot={a.lot} events={events.get(a.lot.id) ?? []} now={now} onOpen={() => open(a.lot.id)} />)}
+          {active.map(a => <LotCard key={a.lot.id} lot={a.lot} events={events.get(a.lot.id) ?? []} now={now} cover={covers.get(a.lot.id)} onOpen={() => open(a.lot.id)} />)}
         </>
       )}
       <button className="section section-link" onClick={openHotel}>

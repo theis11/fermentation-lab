@@ -8,6 +8,7 @@ import { Back } from '../ui.tsx'
 import { LotChart } from '../Chart.tsx'
 import { FAIL_REASONS } from '../lots.ts'
 import { QuickEntry } from './QuickEntry.tsx'
+import { LotPhotos } from './Photos.tsx'
 import type { Culture, Lot, LotEvent, Stage } from '../types.ts'
 
 const NEXT: Record<Culture, Partial<Record<Stage, { to: Stage; label: string }>>> = {
@@ -17,6 +18,7 @@ const NEXT: Record<Culture, Partial<Record<Stage, { to: Stage; label: string }>>
 }
 
 function describe(e: LotEvent): string {
+  if (e.type === 'photo') return e.text ?? 'Photo ajoutée'
   if (e.type !== 'mesure') return e.text ?? ''
   return [
     e.ph != null ? `pH ${fmtNum(e.ph)}` : null,
@@ -27,9 +29,12 @@ function describe(e: LotEvent): string {
   ].filter(Boolean).join(' · ')
 }
 
-export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, onStage, onFail, onStartDate }: {
+export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, photoVersion, onAddPhoto, onDeletePhoto, onStage, onFail, onStartDate }: {
   lot: Lot; events: LotEvent[]; now: number; q10: number; back: () => void
   onAddMeasure: () => void
+  photoVersion: number
+  onAddPhoto: (f: File) => Promise<void>
+  onDeletePhoto: (id: string) => Promise<void>
   onQuickSave: (e: Omit<LotEvent, 'id'>) => Promise<boolean>
   onStage: (to: Stage) => Promise<void>
   onFail: (reason: string, note: string) => Promise<void>
@@ -106,6 +111,8 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
 
       {!lot.archived && <QuickEntry lot={lot} onSave={onQuickSave} />}
       {!lot.archived && <div className="btns" style={{ marginBottom: 12 }}><button onClick={onAddMeasure}><Plus size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Ajouter une mesure</button></div>}
+
+      <LotPhotos lot={lot} version={photoVersion} onAdd={onAddPhoto} onDelete={onDeletePhoto} />
 
       <div className="card" style={{ borderLeftColor: c.color }}>
         <h2>Paramètres</h2>

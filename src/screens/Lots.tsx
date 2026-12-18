@@ -4,16 +4,16 @@ import { canCompare, MAX_COMPARE, toggleSelection } from '../compare.ts'
 import { CULTURES } from '../profiles.ts'
 import { filterLots, type CultureFilter } from '../lots.ts'
 import { Empty, LotCard } from '../ui.tsx'
-import type { Culture, Lot, LotEvent } from '../types.ts'
+import type { Culture, Lot, LotEvent, Photo } from '../types.ts'
 
-export function Lots({ lots, events, now, open, onNew, onCompare, onFailed }: { lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void; onCompare: (ids: string[]) => void; onFailed: () => void }) {
+export function Lots({ lots, events, now, open, onNew, onCompare, onFailed, covers }: { covers: Map<string, Photo>; lots: Lot[]; events: Map<string, LotEvent[]>; now: number; open: (id: string) => void; onNew: () => void; onCompare: (ids: string[]) => void; onFailed: () => void }) {
   const [filter, setFilter] = useState<CultureFilter>('all')
   const [selecting, setSelecting] = useState(false)
   const [sel, setSel] = useState<string[]>([])
   const { active, archived } = filterLots(lots, filter)
   const chips: [CultureFilter, string, string | undefined][] = [['all', 'Tous', undefined], ...(Object.keys(CULTURES) as Culture[]).map(k => [k, CULTURES[k].label, CULTURES[k].color] as [CultureFilter, string, string])]
   const card = (l: Lot) => {
-    const c = <LotCard key={l.id} lot={l} events={events.get(l.id) ?? []} now={now} onOpen={() => (selecting ? setSel(s => toggleSelection(s, l.id)) : open(l.id))} />
+    const c = <LotCard key={l.id} lot={l} events={events.get(l.id) ?? []} now={now} cover={covers.get(l.id)} onOpen={() => (selecting ? setSel(s => toggleSelection(s, l.id)) : open(l.id))} />
     if (!selecting) return c
     const on = sel.includes(l.id)
     return <div key={l.id} className={`selectable ${on ? 'on' : ''}`} aria-selected={on}>{c}<span className="check">{on && <Check size={14} />}</span></div>

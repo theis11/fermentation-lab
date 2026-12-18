@@ -55,6 +55,11 @@ export const MIGRATIONS: Step[] = [
     db.createObjectStore('cultures', { keyPath: 'id' })
     db.createObjectStore('cultureEvents', { keyPath: 'id' }).createIndex('cultureId', 'cultureId')
   },
+  // version 4 : photos (Blob, jamais en base64) ; miniatures à part pour que les listes ne lisent qu'elles
+  db => {
+    db.createObjectStore('photos', { keyPath: 'id' })
+    db.createObjectStore('thumbs', { keyPath: 'id' }).createIndex('lotAt', ['lotId', 'at'])
+  },
 ]
 
 export const DB_VERSION = MIGRATIONS.length

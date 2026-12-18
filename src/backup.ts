@@ -75,7 +75,7 @@ function checkEvent(e: unknown, i: number, lotIds: Set<string>): string | null {
   if (!isStr(e.lotId) || !lotIds.has(e.lotId)) return `${where} : lot associé introuvable dans le fichier.`
   if (!isNum(e.at)) return `${where} : date invalide.`
   if (!EVENT_TYPES.includes(e.type as EventType)) return `${where} : type inconnu « ${String(e.type)} ».`
-  if (!optNum(e.ph) || !optNum(e.tempC) || !optNum(e.scobyG) || !optStr(e.pellicle) || !optStr(e.text)) return `${where} : valeur de mesure invalide.`
+  if (!optNum(e.ph) || !optNum(e.tempC) || !optNum(e.scobyG) || !optStr(e.pellicle) || !optStr(e.text) || !optStr(e.photoId)) return `${where} : valeur de mesure invalide.`
   return null
 }
 
