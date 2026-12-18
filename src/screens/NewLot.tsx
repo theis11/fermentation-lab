@@ -3,20 +3,25 @@ import { CULTURES } from '../profiles.ts'
 import { newLot, parseNumber } from '../lots.ts'
 import { fromLocalInput, toLocalInput } from '../format.ts'
 import { Back } from '../ui.tsx'
+import { applySuggestion, type Suggestion } from '../suggest.ts'
+import { formatDuration } from '../status.ts'
 import type { Culture, Lot, LotParams } from '../types.ts'
 
 type Fields = 'temp' | 'vol' | 'scoby' | 'tea' | 'sugar' | 'grains' | 'milk' | 'hours'
 const LABELS: Record<Fields, string> = { temp: 'Température prévue', vol: 'Volume', scoby: 'Poids du SCOBY', tea: 'Thé', sugar: 'Sucre', grains: 'Grains', milk: 'Lait', hours: 'Durée d’incubation' }
 
-export function NewLot({ count, onCreate, onCancel }: { count: number; onCreate: (l: Lot) => Promise<void>; onCancel: () => void }) {
+export function NewLot({ count, suggest, onCreate, onCancel }: { count: number; suggest: (c: Culture) => Suggestion | null; onCreate: (l: Lot) => Promise<void>; onCancel: () => void }) {
   const [culture, setCulture] = useState<Culture>('kombucha')
   const [name, setName] = useState('')
   const [start, setStart] = useState(() => toLocalInput(Date.now()))
   const [f, setF] = useState<Record<Fields, string>>({ temp: '', vol: '', scoby: '', tea: '', sugar: '', grains: '', milk: '', hours: '' })
   const [pellicle, setPellicle] = useState('')
+  const [useSuggestion, setUseSuggestion] = useState(false)
+  const [continuous, setContinuous] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const c = CULTURES[culture]
+  const sug = culture === 'kefir' && continuous ? null : suggest(culture)
   const set = (k: Fields) => (e: { target: { value: string } }) => setF(v => ({ ...v, [k]: e.target.value }))
 
   function num(k: Fields, errs: string[]): number | undefined {
@@ -52,6 +57,8 @@ export function NewLot({ count, onCreate, onCancel }: { count: number; onCreate:
     const lot = newLot({ id: crypto.randomUUID(), culture, name: name.trim() || `${c.label} #${count + 1}`, startedAt: Math.min(startedAt, now), tempC, params })
     // Yaourt : la durée saisie remplace la durée minimale du profil copié (valeur par défaut modifiable).
     if (hours != null) lot.profile = { ...lot.profile, minHours: hours, maxHours: Math.max(hours + 2, lot.profile.maxHours) }
+    else if (sug && useSuggestion) lot.profile = applySuggestion(lot.profile, sug)
+    if (culture === 'kefir' && continuous) lot.continuous = true
     setBusy(true)
     try { await onCreate(lot) } finally { setBusy(false) }
   }
@@ -67,6 +74,12 @@ export function NewLot({ count, onCreate, onCancel }: { count: number; onCreate:
           </button>
         ))}
       </div>
+      {sug && (
+        <div className="suggest">
+          <p>D’après tes {sug.count} derniers lots terminés : <b>{formatDuration(sug.medianH)}</b> en médiane{sug.minH !== sug.maxH ? ` (de ${formatDuration(sug.minH)} à ${formatDuration(sug.maxH)})` : ''}.</p>
+          <label className="check-row"><input type="checkbox" checked={useSuggestion} onChange={e => setUseSuggestion(e.target.checked)} />Utiliser comme durée cible de ce lot</label>
+        </div>
+      )}
       <label className="field">Nom<input value={name} onChange={e => setName(e.target.value)} placeholder={`${c.label} #${count + 1}`} /></label>
       <label className="field">Démarrage<input type="datetime-local" value={start} max={toLocalInput(Date.now())} onChange={e => setStart(e.target.value)} /></label>
       <div className="two">
@@ -82,6 +95,9 @@ export function NewLot({ count, onCreate, onCancel }: { count: number; onCreate:
           <label className="field">Sucre (g)<input inputMode="decimal" value={f.sugar} onChange={set('sugar')} placeholder="facultatif" /></label>
           <label className="field">Note de pellicule<input value={pellicle} onChange={e => setPellicle(e.target.value)} placeholder="épaisseur, couleur, aspect…" /></label>
         </>
+      )}
+      {culture === 'kefir' && (
+        <label className="check-row" style={{ marginBottom: 12 }}><input type="checkbox" checked={continuous} onChange={e => setContinuous(e.target.checked)} />Fermentation continue (sans limite de durée ni rappel de fin)</label>
       )}
       {culture === 'kefir' && (
         <div className="two">

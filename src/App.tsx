@@ -15,6 +15,7 @@ import { Detail } from './screens/Detail.tsx'
 import { AddMeasure } from './screens/AddMeasure.tsx'
 import { Settings, type BackupActions } from './screens/Settings.tsx'
 import { Compare } from './screens/Compare.tsx'
+import { suggestDuration } from './suggest.ts'
 import type { Lot, LotEvent, Settings as S, Stage } from './types.ts'
 
 type Tab = 'today' | 'lots' | 'science' | 'settings'
@@ -208,7 +209,7 @@ export function App() {
           if (ok) go({ name: 'detail', id: current.id, from: view.from })
         }} />
     )
-  } else if (view.name === 'new') content = <NewLot count={lots.length} onCreate={create} onCancel={() => go({ name: view.from })} />
+  } else if (view.name === 'new') content = <NewLot count={lots.length} suggest={c => suggestDuration(lots, byLot, c)} onCreate={create} onCancel={() => go({ name: view.from })} />
   else if (view.name === 'today') content = <Today lots={lots} events={byLot} now={now} open={open} onNew={newLot} />
   else if (view.name === 'lots') content = <Lots lots={lots} events={byLot} now={now} open={open} onNew={newLot} onCompare={ids => go({ name: 'compare', ids, from: 'lots' })} />
   else if (view.name === 'compare') content = <Compare lots={view.ids.map(id => lots.find(l => l.id === id)).filter((l): l is Lot => !!l)} events={byLot} back={() => go({ name: view.from })} />

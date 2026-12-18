@@ -50,6 +50,8 @@ export function computeStatus(lot: Lot, events: LotEvent[], now: number): Status
   if (lot.stage === 'fridge') return { key: 'fridge', label: 'Au frais', tone: 'info', progress: 1, elapsedH, flags, nextAt: null }
   if (lot.stage === 'f2') return { key: 'f2', label: 'Seconde fermentation', tone: 'info', progress: Math.min(1, elapsedH / 48), elapsedH, flags, nextAt: null }
 
+  if (lot.continuous) return { key: 'running', label: 'En continu', tone: 'info', progress: 0, elapsedH, flags, nextAt: null }
+
   const readyAt = lot.stageStartedAt + p.minHours * H
   const lateAt = lot.stageStartedAt + p.maxHours * H
   if (now < readyAt) return { key: 'running', label: RUNNING_LABEL[lot.culture], tone: 'info', progress: Math.min(1, elapsedH / p.minHours), elapsedH, flags, nextAt: readyAt }

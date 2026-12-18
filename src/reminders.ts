@@ -35,7 +35,7 @@ const fmtH = (h: number) => (h < 1 ? `${Math.round(h * 60)} min` : `${h} h`)
 
 /** Rappels futurs d'un lot en première étape : bientôt prêt, prêt, contrôle en retard. */
 export function buildReminders(lot: Lot, now: number, advanceH = 2): Reminder[] {
-  if (lot.stage !== 'f1' || lot.archived) return []
+  if (lot.stage !== 'f1' || lot.archived || lot.continuous) return []
   const p = lot.profile
   const readyAt = lot.stageStartedAt + p.minHours * H
   const lateAt = lot.stageStartedAt + p.maxHours * H

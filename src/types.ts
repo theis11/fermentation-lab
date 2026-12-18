@@ -44,6 +44,8 @@ export interface Lot {
   endedAt?: number
   /** Kéfir : fermentation continue, sans durée limite. */
   continuous?: boolean
+  /** Fin de la première étape (enregistrée au passage à l'étape suivante). */
+  f1EndedAt?: number
 }
 
 export type EventType = 'demarrage' | 'mesure' | 'note' | 'photo' | 'etape' | 'nourrissage' | 'recolte' | 'echec'

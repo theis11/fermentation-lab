@@ -21,7 +21,13 @@ export function changeStartDate(lot: Lot, startedAt: number, now: number): Lot {
 /** Passage à l'étape suivante ; « terminé » archive le lot. */
 export function moveToStage(lot: Lot, stage: Stage, now: number, failed = false): Lot {
   const done = stage === 'done'
-  return { ...lot, stage, stageStartedAt: now, archived: done, ...(done ? { endedAt: now } : {}), ...(failed ? { failed: true } : {}) }
+  const leavingF1 = lot.stage === 'f1' && stage !== 'f1' && !failed
+  return {
+    ...lot, stage, stageStartedAt: now, archived: done,
+    ...(done ? { endedAt: now } : {}),
+    ...(failed ? { failed: true } : {}),
+    ...(leavingF1 ? { f1EndedAt: now } : {}),
+  }
 }
 
 export type CultureFilter = Culture | 'all'
