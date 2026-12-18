@@ -1,0 +1,54 @@
+# Design system
+
+## Principes
+Interface chaude et sobre, inspirée du thé, du lait et de la cuisine : fond brun très sombre, une couleur par culture, cartes arrondies, une information principale par carte. Lecture d'un coup d'œil : « que dois-je faire maintenant ? ».
+
+## Couleurs (jetons)
+| Jeton | Sombre | Clair | Usage |
+| --- | --- | --- | --- |
+| bg | #14110d | #faf6ee | fond d'écran |
+| surface | #1f1a14 | #ffffff | cartes |
+| surface-2 | #2a231b | #f1eadc | pastilles, pistes de progression |
+| border | #3a3025 | #e2d8c6 | contours |
+| text | #f3ece0 | #231d14 | texte principal |
+| muted | #a89c88 | #6f6454 | texte secondaire |
+| kombucha | #c98a2b | #b0741a | accent kombucha, action principale |
+| kefir | #6c8ebf | #4f72a6 | accent kéfir |
+| yogurt | #5fa88b | #3f8a6c | accent yaourt |
+| danger | #d9645a | #c24a40 | retard, seuil dépassé |
+| ok | #7fb069 | #5a9446 | estimation, état sain |
+| on-accent | #1a1208 | #ffffff | texte sur bouton d'accent |
+
+Dans Figma, seul le thème sombre est en variables (le forfait gratuit limite à un mode). Le thème clair est défini ici : implémenter en variables CSS, avec `prefers-color-scheme` et un réglage manuel.
+
+## Typographie
+Inter (ou police système en repli). Titre d'écran 30/Bold ; titre de carte 16/Semi Bold ; corps 13-14/Regular ; légende 11-12/Medium. Valeurs chiffrées importantes : 22/Bold.
+
+## Mise en page
+Écran 390 x 844. Marges latérales 20. Espacement entre cartes 12. Rayon des cartes 18, des boutons 14, des pastilles 99. Contour 1 px (jeton border).
+
+## Composants à construire
+- Carte lot : pastille de couleur, titre, sous-titre, pastille d'état, barre de progression, ligne de mesures.
+- Pastille d'état (texte + contour coloré) : « En retard » (danger), « Dans 2 h », « Prêt ».
+- Barre d'onglets : Aujourd'hui, Lots, Science, Réglages (icônes Lucide).
+- Tuile de mesure : libellé, valeur, couleur selon l'état.
+- Graphique de mesures : courbe, zone cible ombrée, ligne de seuil pointillée, légende.
+- Liste d'étapes avec point plein pour l'étape en cours.
+- Boutons : principal (accent), secondaire (surface), icône seule.
+- Bandeau d'alerte (permission de notification bloquée).
+
+## Écrans
+| N° | Écran | Statut maquette | Contenu |
+| --- | --- | --- | --- |
+| 1 | Aujourd'hui | dessiné | date, résumé (lots actifs, à contrôler), cartes triées par urgence, hôtel de cultures, bouton + |
+| 2 | Détail du lot | dessiné | statut, tuiles pH / température / fin estimée, courbe pH, étapes, boutons « Ajouter une mesure » et photo |
+| 3 | Nouveau lot | à dessiner | choix de la culture (3 grandes cartes), nom, volume, température prévue, démarrage ; kombucha : poids du SCOBY, thé, sucre ; kéfir : grains en g et lait en mL ; yaourt : température et durée |
+| 4 | Ajouter une mesure | à dessiner | pH, température, note, photo, date et heure ; clavier numérique ; avertissement si pH sous le seuil |
+| 5 | Lots | à dessiner | liste des lots actifs et archivés, filtre par culture, recherche, accès à l'archive des lots ratés |
+| 6 | Comparer | à dessiner | 2 à 6 lots alignés par jour, courbes superposées |
+| 7 | Hôtel de cultures | à dessiner | SCOBY, grains de kéfir, rappel de nourrissage, historique |
+| 8 | Science | à dessiner | liste de références vérifiées, filtre par thème, fiche avec résumé, limites, lien |
+| 9 | Réglages | à dessiner | notifications (permission, heure calme, avance du rappel), seuils de pH, unités, thème, export et import JSON |
+
+## États à prévoir pour chaque écran
+Vide (aucun lot), chargement, erreur, permission refusée, hors plage de mesure.
