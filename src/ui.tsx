@@ -1,0 +1,69 @@
+import type { ReactNode } from 'react'
+import { BellOff, BellRing, ChevronLeft } from 'lucide-react'
+import { CULTURES } from './profiles.ts'
+import { computeStatus, formatDuration, lastMeasure } from './status.ts'
+import { fmtNum } from './format.ts'
+import type { PermState } from './notify.ts'
+import type { Lot, LotEvent } from './types.ts'
+
+export function Back({ onClick }: { onClick: () => void }) {
+  return <button className="back" onClick={onClick}><ChevronLeft size={20} />Retour</button>
+}
+
+export function Empty({ icon, children, action }: { icon?: ReactNode; children: ReactNode; action?: ReactNode }) {
+  return <div className="empty">{icon}<div>{children}</div>{action}</div>
+}
+
+export function LotCard({ lot, events, now, onOpen }: { lot: Lot; events: LotEvent[]; now: number; onOpen: () => void }) {
+  const st = computeStatus(lot, events, now)
+  const c = CULTURES[lot.culture]
+  const m = lastMeasure(events)
+  const meta = [
+    m?.ph != null ? `pH ${fmtNum(m.ph)}` : 'pas encore de mesure',
+    m?.tempC != null ? `${fmtNum(m.tempC)} °C` : `${fmtNum(lot.tempC)} °C prévus`,
+    st.nextAt ? `dans ${formatDuration((st.nextAt - now) / 3_600_000)}` : null,
+  ].filter(Boolean).join('  ·  ')
+  return (
+    <button className="card lot" onClick={onOpen}>
+      <div className="row">
+        <span className="dot" style={{ background: c.color }} />
+        <div className="grow"><div className="t">{lot.name}</div><div className="s">{c.label} · {lot.archived ? `${new Date(lot.endedAt ?? lot.startedAt).toLocaleDateString('fr-FR')}` : formatDuration(st.elapsedH)}</div></div>
+        <span className={`pill ${st.tone}`}>{st.label}</span>
+      </div>
+      {!lot.archived && <div className="track"><i style={{ width: `${Math.round(st.progress * 100)}%`, background: c.color }} /></div>}
+      <div className="meta">{meta}</div>
+      {!lot.archived && st.flags.includes('ph-high') && <div className="warn">pH au-dessus du seuil : produit peut-être pas assez acide.</div>}
+      {!lot.archived && st.flags.includes('too-acid') && <div className="warn">pH très bas : produit très acide.</div>}
+    </button>
+  )
+}
+
+/**
+ * Bandeau de permission : « pas encore demandée » propose la fenêtre système ;
+ * « bloquée » explique le chemin dans les réglages Android (l'application ne peut plus la demander).
+ */
+export function PermissionBanner({ perm, onAsk }: { perm: PermState; onAsk: () => void }) {
+  if (perm === 'prompt') {
+    return (
+      <div className="banner info" role="status">
+        <BellRing size={18} />
+        <div className="grow">
+          <p>Les rappels ne sont pas encore activés : sans eux, rien ne te préviendra quand un lot est prêt.</p>
+          <button onClick={onAsk}>Activer les rappels</button>
+        </div>
+      </div>
+    )
+  }
+  if (perm === 'denied') {
+    return (
+      <div className="banner" role="alert">
+        <BellOff size={18} />
+        <div className="grow">
+          <p><b>Notifications bloquées</b> : les rappels ne sonneront pas.</p>
+          <p style={{ marginBottom: 0 }}>Pour les réactiver : Paramètres Android › Applications › Fermentation Lab › Notifications.</p>
+        </div>
+      </div>
+    )
+  }
+  return null
+}

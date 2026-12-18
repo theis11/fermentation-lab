@@ -1,12 +1,12 @@
 # Modèle de données
 
-Stockage IndexedDB, base `fermentation-lab`, versionnée. Journal d'événements en ajout seul : l'état d'un lot est dérivé des événements et de l'heure.
+Stockage IndexedDB, base `fermentation-lab`, versionnée (migrations dans `src/migrations.ts` ; v1 : lots et journal ; v2 : réglages, `params` et `archived` des lots). Journal d'événements en ajout seul : l'état d'un lot est dérivé des événements et de l'heure.
 
 ## Entités
 - **Culture** : id, type (scoby, grains-kefir, starter-yaourt), nom, origine, créée le, notes.
 - **Lot** : id, culture (kombucha, kefir, yaourt), nom, démarré le, paramètres (volume, sucre, thé, poids du SCOBY, poids des grains, volume de lait, température prévue), profil copié au démarrage (durées cibles, seuils), cultureId, archivé.
 - **Événement** : id, lotId, date, type (demarrage, mesure, note, photo, etape, nourrissage, recolte, echec), données.
-- **Mesure** (données d'un événement) : pH, température, note de pellicule (kombucha).
+- **Mesure** (données d'un événement) : pH, température, note de pellicule et poids du SCOBY (kombucha).
 - **Rappel** : id déterministe `lotId:etape:decalage`, date, état (programmé, envoyé, reporté, fait).
 - **Réglages** : thème, seuil de pH par culture, avance des rappels, heures calmes.
 - **Référence scientifique** : id, titre, auteurs, année, revue, lien, thème, résumé, limites, vérifiée le.

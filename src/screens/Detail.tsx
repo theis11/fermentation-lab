@@ -1,0 +1,113 @@
+import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { CULTURES } from '../profiles.ts'
+import { computeStatus, formatDuration, lastValue } from '../status.ts'
+import { fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../format.ts'
+import { Back } from '../ui.tsx'
+import type { Culture, Lot, LotEvent, Stage } from '../types.ts'
+
+const NEXT: Record<Culture, Partial<Record<Stage, { to: Stage; label: string }>>> = {
+  kombucha: { f1: { to: 'f2', label: 'Passer en seconde fermentation' }, f2: { to: 'fridge', label: 'Mettre au frais' }, fridge: { to: 'done', label: 'Marquer comme terminé' } },
+  kefir: { f1: { to: 'fridge', label: 'Filtrer et mettre au frais' }, fridge: { to: 'done', label: 'Marquer comme terminé' } },
+  yogurt: { f1: { to: 'fridge', label: 'Mettre au frais' }, fridge: { to: 'done', label: 'Marquer comme terminé' } },
+}
+
+function describe(e: LotEvent): string {
+  if (e.type !== 'mesure') return e.text ?? ''
+  return [
+    e.ph != null ? `pH ${fmtNum(e.ph)}` : null,
+    e.tempC != null ? `${fmtNum(e.tempC)} °C` : null,
+    e.scobyG != null ? `SCOBY ${fmtNum(e.scobyG)} g` : null,
+    e.pellicle ? `pellicule : ${e.pellicle}` : null,
+    e.text ?? null,
+  ].filter(Boolean).join(' · ')
+}
+
+export function Detail({ lot, events, now, back, onAddMeasure, onStage, onFail, onStartDate }: {
+  lot: Lot; events: LotEvent[]; now: number; back: () => void
+  onAddMeasure: () => void
+  onStage: (to: Stage) => Promise<void>
+  onFail: () => Promise<void>
+  onStartDate: (t: number) => Promise<string | null>
+}) {
+  const st = computeStatus(lot, events, now)
+  const c = CULTURES[lot.culture]
+  const ph = lastValue(events, 'ph')
+  const temp = lastValue(events, 'tempC')
+  const scoby = lastValue(events, 'scobyG') ?? lot.params.scobyG
+  const pellicle = lastValue(events, 'pellicle') ?? lot.params.pellicleNote
+  const next = NEXT[lot.culture][lot.stage]
+  const sorted = [...events].sort((a, b) => b.at - a.at)
+  const [editing, setEditing] = useState(false)
+  const [start, setStart] = useState(toLocalInput(lot.startedAt))
+  const [err, setErr] = useState('')
+
+  async function saveStart() {
+    const t = fromLocalInput(start)
+    const e = await onStartDate(t)
+    if (e) setErr(e)
+    else { setErr(''); setEditing(false) }
+  }
+
+  const p = lot.params
+  const params: [string, string][] = [
+    ['Température prévue', `${fmtNum(lot.tempC)} °C`],
+    ...(p.volumeL != null ? [['Volume', `${fmtNum(p.volumeL)} L`] as [string, string]] : []),
+    ...(p.teaG != null ? [['Thé', `${fmtNum(p.teaG)} g`] as [string, string]] : []),
+    ...(p.sugarG != null ? [['Sucre', `${fmtNum(p.sugarG)} g`] as [string, string]] : []),
+    ...(p.grainsG != null ? [['Grains', `${fmtNum(p.grainsG)} g`] as [string, string]] : []),
+    ...(p.milkMl != null ? [['Lait', `${fmtNum(p.milkMl)} mL`] as [string, string]] : []),
+    ['Durée cible', `${formatDuration(lot.profile.minHours)} à ${formatDuration(lot.profile.maxHours)}`],
+    ...(lot.profile.phMaxReady != null ? [['Seuil de pH', `${fmtNum(lot.profile.phMaxReady)}`] as [string, string]] : []),
+  ]
+
+  return (
+    <>
+      <Back onClick={back} />
+      <div className="head"><div><h1 style={{ fontSize: '1.5rem' }}>{lot.name}</h1><p className="date">{c.label} · démarré le {fmtDate(lot.startedAt)}</p></div><span className={`pill ${st.tone}`}>{st.label}</span></div>
+      <div className="tiles">
+        <div className="tile"><small>pH</small><b style={st.flags.length ? { color: 'var(--danger)' } : undefined}>{ph != null ? fmtNum(ph) : '—'}</b></div>
+        <div className="tile"><small>Température</small><b>{fmtNum(temp ?? lot.tempC)} °C</b></div>
+        <div className="tile"><small>{st.nextAt ? 'Prochain palier' : 'Durée'}</small><b>{st.nextAt ? formatDuration((st.nextAt - now) / 3_600_000) : formatDuration(st.elapsedH)}</b></div>
+      </div>
+      {lot.culture === 'kombucha' && (scoby != null || pellicle) && (
+        <div className="tiles" style={{ gridTemplateColumns: '1fr 2fr' }}>
+          <div className="tile"><small>SCOBY</small><b>{scoby != null ? `${fmtNum(scoby)} g` : '—'}</b></div>
+          <div className="tile"><small>Pellicule</small><span>{pellicle ?? '—'}</span></div>
+        </div>
+      )}
+      {st.flags.includes('ph-high') && <p className="warn">pH au-dessus de {fmtNum(lot.profile.phMaxReady!)} : produit peut-être pas assez acide. Dans le doute, ne pas consommer.</p>}
+      {st.flags.includes('too-acid') && <p className="warn">pH sous {fmtNum(lot.profile.phTooAcid!)} : produit très acide.</p>}
+      {ph == null && !lot.archived && <p className="meta">Aucune mesure pour l’instant. Le statut suit la durée écoulée.</p>}
+
+      {!lot.archived && <div className="btns" style={{ marginBottom: 12 }}><button onClick={onAddMeasure}><Plus size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Ajouter une mesure</button></div>}
+
+      <div className="card" style={{ borderLeftColor: c.color }}>
+        <h2>Paramètres</h2>
+        <div className="params">{params.flatMap(([k, v]) => [<span key={k}>{k}</span>, <span key={k + ':v'}>{v}</span>])}</div>
+        {!lot.archived && !editing && <button className="ghost" style={{ marginTop: 12, background: 'var(--surface-2)', color: 'var(--text)' }} onClick={() => setEditing(true)}>Modifier la date de démarrage</button>}
+        {editing && (
+          <div style={{ marginTop: 12 }}>
+            <label className="field">Démarrage<input type="datetime-local" value={start} max={toLocalInput(now)} onChange={e => setStart(e.target.value)} /></label>
+            {err && <p className="warn" role="alert">{err}</p>}
+            <p className="meta" style={{ marginBottom: 8 }}>Les rappels du lot seront recalculés et remplacés.</p>
+            <button onClick={saveStart}>Enregistrer la date</button>
+            <button onClick={() => { setEditing(false); setErr(''); setStart(toLocalInput(lot.startedAt)) }}>Annuler</button>
+          </div>
+        )}
+      </div>
+
+      <div className="card" style={{ borderLeftColor: c.color }}>
+        <h2>Journal</h2>
+        {sorted.length === 0 ? <p>Rien pour l’instant.</p> : sorted.map(e => (
+          <div className="ev" key={e.id}><span>{describe(e)}</span><span>{fmtDate(e.at)}</span></div>
+        ))}
+      </div>
+
+      <div className="btns">
+        {next && <button onClick={() => onStage(next.to)}>{next.label}</button>}
+        {!lot.archived && <button className="danger" onClick={() => { if (confirm('Marquer ce lot comme raté ? Il sera archivé.')) onFail() }}>Marquer comme raté</button>}
+      </div>
+    </>
+  )
+}

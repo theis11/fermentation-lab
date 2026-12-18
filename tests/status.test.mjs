@@ -8,7 +8,7 @@ const H = 3_600_000
 const D = 24 * H
 const lot = (culture, extra = {}) => ({
   id: 'l1', culture, name: 'Test', startedAt: 0, stage: 'f1', stageStartedAt: 0, tempC: 24,
-  profile: PROFILES[culture], ...extra,
+  params: {}, archived: false, profile: PROFILES[culture], ...extra,
 })
 const mesure = (at, ph) => ({ id: 'm' + at, lotId: 'l1', at, type: 'mesure', ph })
 
