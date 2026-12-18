@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, DatabaseZap, FlaskConical, Home, SlidersHorizontal } from 'lucide-react'
 import { db } from './db.ts'
 import { changeStartDate, markFailed, moveToStage } from './lots.ts'
@@ -9,7 +9,6 @@ import { backupFileName, buildBackup, measuresCsv, parseBackup, planImport, type
 import { autoBackupIfDue, latest, readSlots, writeAutoBackup } from './autobackup.ts'
 import { autoLocation } from './autostore.ts'
 import { isShareCancel, shareBinaryFile, shareTextFile } from './files.ts'
-import { lotPdf, MAX_PHOTOS, pdfFileName } from './lotReport.ts'
 import { Empty, PermissionBanner } from './ui.tsx'
 import { Today } from './screens/Today.tsx'
 import { Lots } from './screens/Lots.tsx'
@@ -23,7 +22,8 @@ import { Calendar } from './screens/Calendar.tsx'
 import { suggestDuration } from './suggest.ts'
 import { Hotel } from './screens/Hotel.tsx'
 import { CultureDetail } from './screens/CultureDetail.tsx'
-import { Science } from './screens/Science.tsx'
+// Chargés à la demande : ni l'onglet Science ni le générateur PDF ne ralentissent le démarrage.
+const Science = lazy(() => import('./screens/Science.tsx').then(m => ({ default: m.Science })))
 import type { CultureEvent, CultureStock, Lot, LotEvent, Photo, Settings as S, Stage } from './types.ts'
 import { checkImageFile, makeImages } from './photos.ts'
 
@@ -328,6 +328,7 @@ export function App() {
         onExportPdf={async () => {
           const at = Date.now()
           const thumbs = await db().listThumbs(current.id).catch(() => [] as Photo[])
+          const { lotPdf, MAX_PHOTOS, pdfFileName } = await import('./lotReport.ts')
           const photos = await Promise.all(thumbs.slice(-MAX_PHOTOS).map(async t => ({ at: t.at, jpeg: new Uint8Array(await t.blob.arrayBuffer()) })))
           const bytes = lotPdf({ lot: current, events: byLot.get(current.id) ?? [], photos, now: at, q10: settings.q10, fmt: fmtDate })
           try { await shareBinaryFile(pdfFileName(current, at), bytes, 'application/pdf', `Fiche ${current.name}`) } catch (err) { if (isShareCancel(err)) return 'Export annulé.'; throw err }
@@ -365,7 +366,7 @@ export function App() {
   else if (view.name === 'calendar') content = <Calendar lots={lots} events={events} stocks={stocks} stockEvents={stockEvents} now={now} back={() => go({ name: view.from })} openLot={id => go({ name: 'detail', id, from: 'lots' })} openStock={id => go({ name: 'culture', cultureId: id, from: 'lots' })} />
   else if (view.name === 'failed') content = <Failed lots={lots} back={() => go({ name: view.from })} open={id => go({ name: 'detail', id, from: 'lots' })} />
   else if (view.name === 'compare') content = <Compare lots={view.ids.map(id => lots.find(l => l.id === id)).filter((l): l is Lot => !!l)} events={byLot} back={() => go({ name: view.from })} />
-  else if (view.name === 'science') content = <Science now={now} />
+  else if (view.name === 'science') content = <Suspense fallback={<p className="meta" role="status">Chargement…</p>}><Science now={now} /></Suspense>
   else content = <Settings settings={settings} perm={perm} onPerm={setPerm} onChange={saveSettings} backup={backup} auto={auto} autoActions={autoActions} />
 
   const showBanner = !loading && !loadError && view.name !== 'settings' && (view.name === 'today' || view.name === 'lots' || view.name === 'detail')
