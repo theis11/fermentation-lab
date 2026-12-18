@@ -7,6 +7,7 @@ import { estimateEnd, formatEstimate } from '../estimate.ts'
 import { Back } from '../ui.tsx'
 import { LotChart } from '../Chart.tsx'
 import { FAIL_REASONS } from '../lots.ts'
+import { QuickEntry } from './QuickEntry.tsx'
 import type { Culture, Lot, LotEvent, Stage } from '../types.ts'
 
 const NEXT: Record<Culture, Partial<Record<Stage, { to: Stage; label: string }>>> = {
@@ -26,9 +27,10 @@ function describe(e: LotEvent): string {
   ].filter(Boolean).join(' · ')
 }
 
-export function Detail({ lot, events, now, q10, back, onAddMeasure, onStage, onFail, onStartDate }: {
+export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave, onStage, onFail, onStartDate }: {
   lot: Lot; events: LotEvent[]; now: number; q10: number; back: () => void
   onAddMeasure: () => void
+  onQuickSave: (e: Omit<LotEvent, 'id'>) => Promise<boolean>
   onStage: (to: Stage) => Promise<void>
   onFail: (reason: string, note: string) => Promise<void>
   onStartDate: (t: number) => Promise<string | null>
@@ -102,6 +104,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onStage, onF
         <LotChart lot={lot} events={events} now={now} />
       </div>
 
+      {!lot.archived && <QuickEntry lot={lot} onSave={onQuickSave} />}
       {!lot.archived && <div className="btns" style={{ marginBottom: 12 }}><button onClick={onAddMeasure}><Plus size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Ajouter une mesure</button></div>}
 
       <div className="card" style={{ borderLeftColor: c.color }}>

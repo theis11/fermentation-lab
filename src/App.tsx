@@ -226,6 +226,11 @@ export function App() {
     content = (
       <Detail lot={current} events={byLot.get(current.id) ?? []} now={now} q10={settings.q10} back={() => go({ name: view.from })}
         onAddMeasure={() => go({ name: 'measure', id: current.id, from: view.from })}
+        onQuickSave={async e => {
+          let ok = false
+          await guard('Mesure non enregistrée', async () => { await db().addEvent({ ...e, id: uid() }); ok = true })
+          return ok
+        }}
         onStage={to => update(moveToStage(current, to, Date.now()), `Étape : ${STAGE_TEXT[to]}`)}
         onFail={(reason, note) => update(markFailed(current, Date.now(), reason, note), `Lot raté : ${reason}${note.trim() ? ` · ${note.trim()}` : ''}`, 'echec')}
         onStartDate={async t => {
