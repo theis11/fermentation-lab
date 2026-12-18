@@ -218,3 +218,14 @@ a.ext { color: var(--kombucha); font-weight: 600; display: inline-flex; gap: 6px
 .table.calc td { white-space: normal; vertical-align: top; }
 .table.calc .q { white-space: nowrap; }
 .table.calc .kit { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sci-seg button { font-size: .8rem; padding: 8px 4px; }
+.sheet-items { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 12px; font-size: .9rem; }
+.sheet-items li { display: flex; gap: 8px; align-items: flex-start; padding-left: 24px; position: relative; }
+.sheet-items li svg { position: absolute; left: 0; top: 2px; }
+.sheet-items li.danger svg { color: var(--danger); }
+.sheet-items li.ok svg { color: var(--ok); }
+.sheet-items li::before { content: ''; position: absolute; left: 6px; top: 8px; width: 5px; height: 5px; border-radius: 99px; background: var(--muted); }
+.sheet-items li.danger::before, .sheet-items li.ok::before { display: none; }
+.sheet-items .srcs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; font-size: .78rem; }
+.sheet-items .nosrc { display: block; color: var(--muted); font-size: .75rem; font-style: italic; margin-top: 3px; }

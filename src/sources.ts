@@ -16,6 +16,7 @@ export const SOURCES = {
   pmc8150857: { label: 'PMC8150857', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8150857' },
   pmc7466173: { label: 'PMC7466173', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7466173' },
   cambridge: { label: 'Journal of Dairy Research (Cambridge)', url: 'https://www.cambridge.org/core/product/C27C8B4DE8B4E932821919B1EECAB261' },
+  cambridgeDairy: { label: 'Journal of Dairy Research (Cambridge, articles les plus cités)', url: 'https://resolve.cambridge.org/core/journals/journal-of-dairy-research/most-cited?pageNum=22' },
   aidic: { label: 'AIDIC', url: 'https://www.aidic.it/cet/19/75/084.pdf' },
   mljekarstvo: { label: 'Mljekarstvo 2018', url: 'https://hrcak.srce.hr/file/297871' },
   aveiro: { label: 'Université d’Aveiro', url: 'https://ria.ua.pt/bitstream/10773/25643/1/documento.pdf' },

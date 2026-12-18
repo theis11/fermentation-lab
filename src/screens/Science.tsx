@@ -7,19 +7,22 @@ import {
 import { Back, Disclaimer, Empty, ExtLink } from '../ui.tsx'
 import { PhGuide } from './PhGuide.tsx'
 import { Calculators } from './Calculators.tsx'
+import { SheetList, SheetView } from './Sheets.tsx'
 
 const THEME_COLOR: Record<Theme, string> = {
   fermentes: 'var(--muted)', kombucha: 'var(--kombucha)', kefir: 'var(--kefir)', yaourt: 'var(--yogurt)',
 }
 
-const SECTIONS = { refs: 'Références', ph: 'Guide pH', calc: 'Calculs' } as const
+const SECTIONS = { refs: 'Références', ph: 'Guide pH', calc: 'Calculs', sheets: 'Fiches' } as const
 type Section = keyof typeof SECTIONS
 
 export function Science({ now }: { now: number }) {
   const [section, setSection] = useState<Section>('refs')
   const [open, setOpen] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<string | null>(null)
   const ref = open ? REFERENCES.find(r => r.id === open) : undefined
   if (ref) return <RefSheet r={ref} now={now} back={() => { setOpen(null); window.scrollTo(0, 0) }} />
+  if (sheet) return <SheetView id={sheet} back={() => { setSheet(null); window.scrollTo(0, 0) }} />
   return (
     <>
       <div className="head"><h1>Science</h1></div>
@@ -32,6 +35,7 @@ export function Science({ now }: { now: number }) {
       {section === 'refs' && <References onOpen={id => { setOpen(id); window.scrollTo(0, 0) }} />}
       {section === 'ph' && <PhGuide />}
       {section === 'calc' && <Calculators />}
+      {section === 'sheets' && <SheetList onOpen={id => { setSheet(id); window.scrollTo(0, 0) }} />}
     </>
   )
 }
