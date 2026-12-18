@@ -147,3 +147,47 @@ export interface RecipeVersion {
   /** Lot dont cette version a été tirée, le cas échéant. */
   fromLotId?: string
 }
+
+/** Unités du stock d'ingrédients. */
+export type StockUnit = 'g' | 'mL' | 'pièce'
+
+/** Quantité de recette que cet ingrédient fournit : déduite au démarrage d'un lot. */
+export type IngredientUse = 'teaG' | 'sugarG' | 'milkMl'
+
+/** Ingrédient en stock. La quantité n'est pas stockée : c'est la somme de ses mouvements. */
+export interface Ingredient {
+  id: string
+  name: string
+  unit: StockUnit
+  /** Lien avec une quantité de recette ; au plus un ingrédient actif par usage. */
+  use?: IngredientUse
+  /** Seuil d'alerte : en dessous, l'ingrédient passe dans la liste de courses. */
+  minQty?: number
+  /** Contenance d'un paquet (même unité), pour arrondir les achats proposés. */
+  packSize?: number
+  createdAt: number
+  /** Retiré du stock : conservé pour l'historique. */
+  archived?: boolean
+}
+
+export type StockMoveReason = 'achat' | 'lot' | 'inventaire' | 'perte'
+
+/** Mouvement de stock, en ajout seul : entrée (achat) ou sortie (lot, perte), ou écart d'inventaire. */
+export interface StockMove {
+  id: string
+  ingredientId: string
+  at: number
+  /** Variation de quantité (positive ou négative), dans l'unité de l'ingrédient. */
+  delta: number
+  reason: StockMoveReason
+  lotId?: string
+  note?: string
+}
+
+/** Ligne libre de la liste de courses (bouteilles, étiquettes…). */
+export interface ShoppingItem {
+  id: string
+  text: string
+  createdAt: number
+  done?: boolean
+}

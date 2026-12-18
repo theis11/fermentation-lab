@@ -9,8 +9,38 @@ const v1Lot = (id, extra = {}) => ({
   id, culture: 'kombucha', name: id, startedAt: 0, stage: 'f1', stageStartedAt: 0, tempC: 24, profile: PROFILES.kombucha, ...extra,
 })
 
-test('version courante de la base : 5', () => {
-  assert.equal(DB_VERSION, 5)
+test('version courante de la base : 6', () => {
+  assert.equal(DB_VERSION, 6)
+})
+
+test('migration v5 → v6 : stock et courses ajoutés, recettes et lots intacts ; mouvements en ajout seul', async () => {
+  const factory = new IDBFactory()
+  const v5 = createDb(factory, 'fl', 5)
+  const lot = migrateLotV1toV2(v1Lot('a'))
+  await v5.putLot(lot)
+  const r = { id: 'r', culture: 'kombucha', name: 'Classique', createdAt: 1 }
+  await v5.addRecipe(r, { id: 'v1', recipeId: 'r', n: 1, createdAt: 1, tempC: 24, params: { teaG: 10 }, minHours: 168, maxHours: 240 })
+  await v5.close()
+  const v6 = createDb(factory, 'fl', 6)
+  assert.deepEqual(await v6.listLots(), [lot])
+  assert.deepEqual(await v6.listRecipes(), [r])
+  assert.deepEqual([await v6.listIngredients(), await v6.listStockMoves(), await v6.listShopping()], [[], [], []])
+  const tea = { id: 'i', name: 'Thé', unit: 'g', use: 'teaG', createdAt: 2 }
+  await v6.addIngredient(tea, { id: 'm0', ingredientId: 'i', at: 2, delta: 100, reason: 'inventaire' })
+  await v6.addStockMoves([{ id: 'm1', ingredientId: 'i', at: 3, delta: -10, reason: 'lot', lotId: 'a' }])
+  // Un mouvement existant ne peut pas être écrasé, et un lot de mouvements est tout ou rien.
+  await assert.rejects(v6.addStockMoves([{ id: 'm2', ingredientId: 'i', at: 4, delta: 5, reason: 'achat' }, { id: 'm1', ingredientId: 'i', at: 4, delta: 99, reason: 'achat' }]))
+  assert.deepEqual((await v6.listStockMoves()).map(m => [m.id, m.delta]).sort(), [['m0', 100], ['m1', -10]])
+  // Ingrédient et quantité de départ vont ensemble.
+  await assert.rejects(v6.addIngredient({ ...tea, id: 'i2' }, { id: 'm0', ingredientId: 'i2', at: 2, delta: 1, reason: 'inventaire' }))
+  assert.equal((await v6.listIngredients()).length, 1)
+  await v6.putIngredient({ ...tea, archived: true })
+  assert.equal((await v6.listIngredients())[0].archived, true)
+  await v6.putShopping({ id: 's1', text: 'Bouteilles', createdAt: 5 })
+  await v6.putShopping({ id: 's2', text: 'Entonnoir', createdAt: 6, done: true })
+  await v6.deleteShopping(['s2'])
+  assert.deepEqual((await v6.listShopping()).map(x => x.id), ['s1'])
+  await v6.close()
 })
 
 test('migration v4 → v5 : recettes ajoutées, lots, photos et cultures intacts', async () => {

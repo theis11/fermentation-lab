@@ -120,3 +120,11 @@ test('réinstallation : une application vide n’écrase pas les bonnes sauvegar
   // Après restauration, la sauvegarde reprend normalement.
   assert.equal((await autoBackupIfDue(s, async () => data(5), t0 + 5 * D)).seq, 3)
 })
+
+test('garde-fou : moins de mouvements de stock que la dernière sauvegarde → suspendue', async () => {
+  const { shrinks } = await import('../src/autobackup.ts')
+  const base = { lots: [], events: [], cultures: [], cultureEvents: [], settings: data().settings }
+  const moves = [{ id: 'm1', ingredientId: 'i', at: 0, delta: 1, reason: 'achat' }]
+  assert.equal(shrinks({ ...base, stockMoves: [] }, { data: { ...base, stockMoves: moves } }), true)
+  assert.equal(shrinks({ ...base, stockMoves: moves }, { data: { ...base } }), false)
+})

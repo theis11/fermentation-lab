@@ -50,6 +50,8 @@ Inter (ou police système en repli). Titre d'écran 30/Bold ; titre de carte 16/
 | 8 | Science | à dessiner | liste de références vérifiées, filtre par thème, fiche avec résumé, limites, lien |
 | 9 | Réglages | à dessiner | notifications (permission, heure calme, avance du rappel), seuils de pH, unités, thème, export et import JSON |
 | 10 | Recettes (phase 5) | à dessiner | depuis Lots (icône signet) : liste avec bouton « Démarrer » (un geste) ; fiche : version actuelle, démarrer, modifier (crée la version suivante), retirer, historique des versions (ce qui change, différences, bilan par version), lots de la recette ; éditeur ; en tête de Nouveau lot : « Depuis une recette » |
+| 11 | Stock (phase 5) | à dessiner | depuis Recettes (lien « Stock ») : ingrédients avec quantité, seuil et pastille de niveau (OK, Stock bas, Épuisé) ; ajout (nom, usage relié, unité, seuil, paquet, quantité de départ) ; fiche : quantité, Achat / Perte / Inventaire, historique des mouvements (lien vers le lot), modifier, retirer |
+| 12 | Courses (phase 5) | à dessiner | depuis Recettes, Stock ou Aujourd'hui (ligne « Courses · n ingrédients à racheter » si un seuil est franchi) : lignes calculées (quantité ou paquets, stock, lots prévus, seuil) avec « J'ai acheté » ; lots prévus par recette (− / +, non enregistrés) ; liste libre à cocher ; partager la liste en texte |
 
 ## États à prévoir pour chaque écran
 Vide (aucun lot), chargement, erreur, permission refusée, hors plage de mesure.

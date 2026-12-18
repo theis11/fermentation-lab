@@ -6,6 +6,8 @@ Format : une section par version, la plus récente en haut. Le numéro suit `pac
 
 ### Ajouté
 - **Recettes avec versions** : quantités, température, durée cible et déroulé ; chaque modification crée une version, chaque lot retient la sienne ; historique avec différences et bilan par version ; démarrage d’un lot en un geste (fiche de la recette, liste des recettes ou en tête de « Nouveau lot ») ; « Enregistrer comme recette » depuis un lot. Recettes incluses dans les sauvegardes.
+- **Stock d’ingrédients** : quantité calculée à partir des mouvements (achat, perte, inventaire), seuil d’alerte, contenance d’un paquet. Le thé, le sucre et le lait reliés à un usage sont décomptés au démarrage de chaque lot.
+- **Liste de courses** : ce qu’il faut racheter pour repasser au-dessus des seuils et couvrir les lots prévus (par recette), arrondi au paquet ; « J’ai acheté » enregistre l’achat ; liste libre à cocher ; partage en texte. Ligne « Courses » sur Aujourd’hui quand un seuil est franchi. Stock et liste inclus dans les sauvegardes.
 
 ## 1.0.0 (2026-12-18)
 
