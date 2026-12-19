@@ -14,6 +14,11 @@ Format : une section par version, la plus récente en haut. Le numéro suit `pac
 - **Échange avec Training Lab** : Réglages › « Exporter pour Training Lab ». Fichier JSON versionné (format `fermentation-lab-training-lab`, version 1) avec les lots et les volumes rendus disponibles, datés au jour local, en mL. Il ne contient ni quantité bue, ni calories, ni sucre restant. Documentation, schéma et exemple dans `docs/echange-training-lab.md`.
 
 ### Amélioré
+- **Pictogrammes de culture** : feuille (kombucha), bouteille de lait (kéfir de lait), goutte (kéfir d’eau), bol (yaourt) sur les cartes de lot (Aujourd’hui, Lots, ratés), les filtres, le choix de la culture (grille 2 × 2), les recettes, le détail d’un lot et l’hôtel de cultures.
+- **Lots** : les quatre raccourcis (Recettes, Calendrier, Lots ratés, Comparer) ont maintenant un nom visible au lieu d’icônes seules.
+- **Aujourd’hui** : le titre « À faire maintenant » ne s’affiche que s’il y a vraiment un lot à contrôler (sinon « En cours ») ; l’état d’un lot passe sous son nom quand la place manque.
+- **Accessibilité** : calendrier sans rôle de grille incorrect, dates lues en français (« lundi 30 novembre »), jours hors mois lisibles ; sélection des lots à comparer annoncée correctement ; boutons secondaires de Réglages visibles ; plus de débordement à 200 % de police dans le calendrier et la sauvegarde automatique.
+- La carte Photos d’un lot reprend la couleur de sa culture ; boutons secondaires de même fond partout.
 - Filtres par culture (Lots, lots ratés, bibliothèque) : les puces passent à la ligne au lieu de sortir de l’écran.
 
 ## 1.0.0 (2026-12-18)

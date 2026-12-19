@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, Image as ImageIcon, Trash2, X } from 'lucide-react'
 import { db } from '../db.ts'
 import { useBlobUrl } from '../ui.tsx'
+import { CULTURES } from '../profiles.ts'
 import { fmtDate } from '../format.ts'
 import type { Lot, Photo } from '../types.ts'
 
@@ -43,7 +44,7 @@ export function LotPhotos({ lot, version, onAdd, onDelete }: { lot: Lot; version
   }
 
   return (
-    <div className="card">
+    <div className="card" style={{ borderLeftColor: CULTURES[lot.culture].color }}>
       <h2>Photos{thumbs.length ? ` (${thumbs.length})` : ''}</h2>
       {thumbs.length > 0 && <div className="thumbs">{thumbs.map(p => <Thumb key={p.id} p={p} onOpen={() => setOpen(p.id)} />)}</div>}
       {thumbs.length === 0 && <p>Aucune photo.</p>}

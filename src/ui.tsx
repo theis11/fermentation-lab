@@ -1,11 +1,26 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BellOff, BellRing, ChevronLeft, ExternalLink, Info } from 'lucide-react'
+import { BellOff, BellRing, ChevronLeft, Droplet, ExternalLink, Info, Leaf, Milk, Soup, type LucideIcon } from 'lucide-react'
 import { CULTURES } from './profiles.ts'
 import { computeStatus, formatDuration, lastValue } from './status.ts'
 import { fmtNum } from './format.ts'
 import type { PermState } from './notify.ts'
-import type { Lot, LotEvent, Photo } from './types.ts'
+import type { Culture, Lot, LotEvent, Photo, StockType } from './types.ts'
 import { DISCLAIMER } from './science.ts'
+
+/**
+ * Un pictogramme par culture, en plus de la couleur : la couleur seule ne se distingue pas pour tout le monde.
+ * Feuille de thé (kombucha), lait (kéfir de lait), goutte (kéfir d'eau), bol (yaourt).
+ */
+export const CULTURE_ICON: Record<Culture, LucideIcon> = { kombucha: Leaf, kefir: Milk, waterKefir: Droplet, yogurt: Soup }
+export const STOCK_ICON: Record<StockType, LucideIcon> = { scoby: Leaf, 'grains-kefir': Milk, 'grains-kefir-eau': Droplet, 'starter-yaourt': Soup }
+
+/** Pastille de couleur de la culture avec son pictogramme (décoratif : le nom de la culture est toujours écrit à côté). */
+export function CultureIcon({ culture, stock, size = 20, small }: { culture?: Culture; stock?: StockType; size?: number; small?: boolean }) {
+  const Icon = stock ? STOCK_ICON[stock] : CULTURE_ICON[culture ?? 'kombucha']
+  const color = stock ? STOCK_COLOR[stock] : CULTURES[culture ?? 'kombucha'].color
+  return <span className={small ? 'cult-ic sm' : 'cult-ic'} style={{ ['--c' as string]: color }} aria-hidden="true"><Icon size={small ? 15 : size} strokeWidth={2} /></span>
+}
+const STOCK_COLOR: Record<StockType, string> = { scoby: 'var(--kombucha)', 'grains-kefir': 'var(--kefir)', 'grains-kefir-eau': 'var(--water-kefir)', 'starter-yaourt': 'var(--yogurt)' }
 
 /** URL temporaire d'un Blob, libérée au démontage (pas de fuite mémoire dans les listes). */
 export function useBlobUrl(blob: Blob | undefined): string | undefined {
@@ -42,7 +57,7 @@ export function Empty({ icon, children, action }: { icon?: ReactNode; children: 
   return <div className="empty">{icon}<div>{children}</div>{action}</div>
 }
 
-export function LotCard({ lot, events, now, onOpen, cover }: { lot: Lot; events: LotEvent[]; now: number; onOpen: () => void; cover?: Photo }) {
+export function LotCard({ lot, events, now, onOpen, cover, pressed }: { pressed?: boolean; lot: Lot; events: LotEvent[]; now: number; onOpen: () => void; cover?: Photo }) {
   const st = computeStatus(lot, events, now)
   const c = CULTURES[lot.culture]
   // Dernière valeur connue de chaque grandeur (une mesure peut ne porter que le pH).
@@ -54,10 +69,10 @@ export function LotCard({ lot, events, now, onOpen, cover }: { lot: Lot; events:
     st.nextAt ? `dans ${formatDuration((st.nextAt - now) / 3_600_000)}` : null,
   ].filter(Boolean).join('  ·  ')
   return (
-    <button className="card lot" onClick={onOpen}>
+    <button className="card lot" onClick={onOpen} aria-pressed={pressed}>
       <div className="row">
-        {cover ? <Cover photo={cover} /> : <span className="dot" aria-hidden="true" style={{ background: c.color }} />}
-        <div className="grow"><div className="t">{lot.name}</div><div className="s">{c.label} · {lot.archived ? `${new Date(lot.endedAt ?? lot.startedAt).toLocaleDateString('fr-FR')}` : formatDuration(st.elapsedH)}</div></div>
+        {cover ? <Cover photo={cover} /> : <CultureIcon culture={lot.culture} />}
+        <div className="grow"><div className="t">{lot.name}</div><div className="s">{cover && <CultureIcon culture={lot.culture} small />}{c.label} · {lot.archived ? `${new Date(lot.endedAt ?? lot.startedAt).toLocaleDateString('fr-FR')}` : formatDuration(st.elapsedH)}</div></div>
         <span className={`pill ${st.tone}`}>{st.label}</span>
       </div>
       {!lot.archived && <div className="track" aria-hidden="true"><i style={{ width: `${Math.round(st.progress * 100)}%`, background: c.color }} /></div>}

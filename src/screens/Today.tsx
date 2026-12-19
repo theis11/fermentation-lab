@@ -23,7 +23,7 @@ export function Today({ lots, events, now, open, onNew, covers, stocks, stockEve
       </div>
       {active.length === 0 ? (
         <Empty icon={<Sprout size={40} />} action={<button onClick={onNew}>Démarrer un lot</button>}>
-          Aucun lot en cours.<br />Kombucha, kéfir de lait ou yaourt : démarre ton premier lot.
+          Aucun lot en cours.<br />Kombucha, kéfir ou yaourt : démarre ton premier lot.
         </Empty>
       ) : (
         <>
@@ -35,7 +35,7 @@ export function Today({ lots, events, now, open, onNew, covers, stocks, stockEve
               </button>
             </div>
           ))}
-          <h2 className="section">À faire maintenant</h2>
+          <h2 className="section">{toCheck ? 'À faire maintenant' : 'En cours'}</h2>
           {active.map(a => <LotCard key={a.lot.id} lot={a.lot} events={events.get(a.lot.id) ?? []} now={now} cover={covers.get(a.lot.id)} onOpen={() => open(a.lot.id)} />)}
         </>
       )}

@@ -4,10 +4,9 @@ import { DEFAULT_FEED_DAYS, feedStatus, lastWeight, sortStocks, STOCK_LABEL } fr
 import { parseNumber } from '../lots.ts'
 import { fmtNum } from '../format.ts'
 import { formatDuration } from '../status.ts'
-import { Back, Empty } from '../ui.tsx'
+import { Back, CultureIcon, Empty } from '../ui.tsx'
 import type { CultureEvent, CultureStock, StockType } from '../types.ts'
 
-const TYPE_COLOR: Record<StockType, string> = { scoby: 'var(--kombucha)', 'grains-kefir': 'var(--kefir)', 'grains-kefir-eau': 'var(--water-kefir)', 'starter-yaourt': 'var(--yogurt)' }
 
 export function feedText(c: CultureStock, events: CultureEvent[], now: number): { text: string; late: boolean } {
   const st = feedStatus(c, events, now)
@@ -23,7 +22,7 @@ export function StockCard({ c, events, now, onOpen }: { c: CultureStock; events:
   return (
     <button className="card lot" onClick={onOpen} style={c.retired ? { opacity: 0.6 } : undefined}>
       <div className="row">
-        <span className="dot" style={{ background: TYPE_COLOR[c.type] }} />
+        <CultureIcon stock={c.type} />
         <div className="grow"><div className="t">{c.name}</div><div className="s">{STOCK_LABEL[c.type]}{w != null ? ` · ${fmtNum(w)} g` : ''}{c.origin ? ` · ${c.origin}` : ''}</div></div>
         <span className={`pill ${f.late ? 'danger' : 'info'}`}>{f.late ? 'À nourrir' : c.retired ? 'Retirée' : 'OK'}</span>
       </div>
@@ -72,7 +71,7 @@ export function Hotel({ stocks, events, now, back, open, onCreate }: {
         <div className="card">
           <h2>Nouvelle culture</h2>
           <div className="seg wrap" role="radiogroup" aria-label="Type" style={{ marginBottom: 12 }}>
-            {(Object.keys(STOCK_LABEL) as StockType[]).map(k => <button key={k} role="radio" aria-checked={type === k} className={type === k ? 'on' : ''} onClick={() => setType(k)}>{STOCK_LABEL[k]}</button>)}
+            {(Object.keys(STOCK_LABEL) as StockType[]).map(k => <button key={k} role="radio" aria-checked={type === k} className={type === k ? 'on' : ''} onClick={() => setType(k)}><CultureIcon stock={k} small />{STOCK_LABEL[k]}</button>)}
           </div>
           <label className="field">Nom<input value={name} onChange={e => setName(e.target.value)} placeholder={`${STOCK_LABEL[type]} n° ${stocks.filter(s => s.type === type).length + 1}`} /></label>
           <label className="field">Origine<input value={origin} onChange={e => setOrigin(e.target.value)} placeholder="don, achat, lot précédent…" /></label>
