@@ -10,6 +10,7 @@ import { autoBackupIfDue, latest, readSlots, writeAutoBackup } from './autobacku
 import { autoLocation } from './autostore.ts'
 import { isShareCancel, shareBinaryFile, shareText, shareTextFile } from './files.ts'
 import { Empty, PermissionBanner } from './ui.tsx'
+import { Splash } from './Splash.tsx'
 import { Today } from './screens/Today.tsx'
 import { Lots } from './screens/Lots.tsx'
 import { NewLot } from './screens/NewLot.tsx'
@@ -538,9 +539,10 @@ export function App() {
   const showBanner = !loading && !loadError && view.name !== 'settings' && (view.name === 'today' || view.name === 'lots' || view.name === 'detail')
   return (
     <div className="app">
+      <Splash />
       <main>
         {showBanner && <PermissionBanner perm={perm} onAsk={async () => setPerm(await requestPermission())} />}
-        {content}
+        <div className="view" key={loading ? 'loading' : viewKey}>{content}</div>
       </main>
       {toast && <div className="toast" role="alert" onClick={() => setToast('')}>{toast}</div>}
       <nav className="tabs"><div>
