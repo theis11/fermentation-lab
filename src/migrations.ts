@@ -71,6 +71,11 @@ export const MIGRATIONS: Step[] = [
     db.createObjectStore('stockMoves', { keyPath: 'id' }).createIndex('ingredientId', 'ingredientId')
     db.createObjectStore('shopping', { keyPath: 'id' })
   },
+  // version 7 : favoris de l'onglet Science, et dernière liste d'actualités par thème (lisible hors ligne)
+  db => {
+    db.createObjectStore('favorites', { keyPath: 'id' })
+    db.createObjectStore('newsCache', { keyPath: 'theme' })
+  },
 ]
 
 export const DB_VERSION = MIGRATIONS.length

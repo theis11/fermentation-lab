@@ -298,9 +298,9 @@ export function App() {
 
   /** Import en ajout seul (fichier choisi ou sauvegarde automatique). */
   async function applyImport(data: BackupData): Promise<string> {
-    const [l, e, c, ce, r, rv, ig, sm, sh] = await Promise.all([db().listLots(), db().listEvents(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions(), db().listIngredients(), db().listStockMoves(), db().listShopping()])
-    const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id), cultureIds: c.map(x => x.id), cultureEventIds: ce.map(x => x.id), recipeIds: r.map(x => x.id), recipeVersionIds: rv.map(x => x.id), ingredientIds: ig.map(x => x.id), stockMoveIds: sm.map(x => x.id), shoppingIds: sh.map(x => x.id) })
-    await db().importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents, plan.recipes, plan.recipeVersions, { ingredients: plan.ingredients, stockMoves: plan.stockMoves, shopping: plan.shopping })
+    const [l, e, c, ce, r, rv, ig, sm, sh, fv] = await Promise.all([db().listLots(), db().listEvents(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions(), db().listIngredients(), db().listStockMoves(), db().listShopping(), db().listFavorites()])
+    const plan = planImport(data, { lotIds: l.map(x => x.id), eventIds: e.map(x => x.id), cultureIds: c.map(x => x.id), cultureEventIds: ce.map(x => x.id), recipeIds: r.map(x => x.id), recipeVersionIds: rv.map(x => x.id), ingredientIds: ig.map(x => x.id), stockMoveIds: sm.map(x => x.id), shoppingIds: sh.map(x => x.id), favoriteIds: fv.map(x => x.id) })
+    await db().importData(plan.lots, plan.events, plan.cultures, plan.cultureEvents, plan.recipes, plan.recipeVersions, { ingredients: plan.ingredients, stockMoves: plan.stockMoves, shopping: plan.shopping, favorites: plan.favorites })
     // Installation vide : les réglages de la sauvegarde sont repris aussi.
     if (l.length === 0) await db().putSettings(data.settings)
     const fresh = await reload()
@@ -309,13 +309,14 @@ export function App() {
     const hotel = (plan.cultures.length ? `, ${plan.cultures.length} culture${plan.cultures.length > 1 ? 's' : ''}` : '')
       + (plan.recipes.length ? `, ${plan.recipes.length} recette${plan.recipes.length > 1 ? 's' : ''}` : '')
       + (plan.ingredients.length ? `, ${plan.ingredients.length} ingrédient${plan.ingredients.length > 1 ? 's' : ''}` : '')
+      + (plan.favorites.length ? `, ${plan.favorites.length} favori${plan.favorites.length > 1 ? 's' : ''}` : '')
     return `Import réussi : ${plan.lots.length} lot${plan.lots.length > 1 ? 's' : ''}${hotel} et ${plan.events.length} événement${plan.events.length > 1 ? 's' : ''} ajoutés.${skipped}`
   }
 
   /* ---- sauvegarde automatique quotidienne (deux fichiers alternés) ---- */
   const loadAll = async (): Promise<BackupData> => {
-    const [l, e, st, c, ce, r, rv, ig, sm, sh] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions(), db().listIngredients(), db().listStockMoves(), db().listShopping()])
-    return { lots: l, events: e, settings: st, cultures: c, cultureEvents: ce, recipes: r, recipeVersions: rv, ingredients: ig, stockMoves: sm, shopping: sh }
+    const [l, e, st, c, ce, r, rv, ig, sm, sh, fv] = await Promise.all([db().listLots(), db().listEvents(), db().getSettings(), db().listCultures(), db().listCultureEvents(), db().listRecipes(), db().listRecipeVersions(), db().listIngredients(), db().listStockMoves(), db().listShopping(), db().listFavorites()])
+    return { lots: l, events: e, settings: st, cultures: c, cultureEvents: ce, recipes: r, recipeVersions: rv, ingredients: ig, stockMoves: sm, shopping: sh, favorites: fv }
   }
   const refreshAuto = useCallback(async (extra?: Partial<AutoInfo>) => {
     try {

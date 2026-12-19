@@ -1,5 +1,6 @@
 import type { Culture, CultureEvent, CultureEventType, CultureStock, EventType, Ingredient, Lot, LotEvent, Recipe, RecipeVersion, Settings, ShoppingItem, StockMove, StockType } from './types.ts'
 import { normalizeSettings } from './settings.ts'
+import { checkFavorite, type Favorite } from './favorites.ts'
 
 /**
  * Sauvegarde : export et import JSON versionnés, export CSV des mesures. Fonctions pures.
@@ -25,6 +26,8 @@ export interface Backup {
   ingredients: Ingredient[]
   stockMoves: StockMove[]
   shopping: ShoppingItem[]
+  /** Favoris de l'onglet Science (facultatifs dans le format 1). */
+  favorites: Favorite[]
   settings: Settings
 }
 
@@ -38,11 +41,12 @@ export interface BackupData {
   ingredients: Ingredient[]
   stockMoves: StockMove[]
   shopping: ShoppingItem[]
+  favorites?: Favorite[]
   settings: Settings
 }
 
 export function buildBackup(data: BackupData, now: number): Backup {
-  return { format: FORMAT, version: FORMAT_VERSION, exportedAt: new Date(now).toISOString(), lots: data.lots, events: data.events, cultures: data.cultures, cultureEvents: data.cultureEvents, recipes: data.recipes ?? [], recipeVersions: data.recipeVersions ?? [], ingredients: data.ingredients ?? [], stockMoves: data.stockMoves ?? [], shopping: data.shopping ?? [], settings: data.settings }
+  return { format: FORMAT, version: FORMAT_VERSION, exportedAt: new Date(now).toISOString(), lots: data.lots, events: data.events, cultures: data.cultures, cultureEvents: data.cultureEvents, recipes: data.recipes ?? [], recipeVersions: data.recipeVersions ?? [], ingredients: data.ingredients ?? [], stockMoves: data.stockMoves ?? [], shopping: data.shopping ?? [], favorites: data.favorites ?? [], settings: data.settings }
 }
 
 export const backupFileName = (now: number, ext: 'json' | 'csv') => `fermentation-lab-${new Date(now).toISOString().slice(0, 10)}.${ext}`
@@ -214,7 +218,12 @@ export function parseBackup(text: string): BackupData {
   for (let i = 0; i < rawShop.length; i++) { const err = checkShopping(rawShop[i], i); if (err) throw new ImportError(err) }
   const shopping = rawShop as ShoppingItem[]
   const ds = dupes(shopping.map(x => x.id)); if (ds) throw new ImportError(`Ligne de courses en double dans le fichier (${ds}).`)
-  return { lots, events, cultures, cultureEvents, recipes, recipeVersions, ingredients, stockMoves, shopping, settings: normalizeSettings(raw.settings) }
+  const rawFav = raw.favorites ?? []
+  if (!Array.isArray(rawFav)) throw new ImportError('Sauvegarde abîmée : liste des favoris illisible.')
+  for (let i = 0; i < rawFav.length; i++) { const err = checkFavorite(rawFav[i], i); if (err) throw new ImportError(err) }
+  const favorites = rawFav as Favorite[]
+  const dfav = dupes(favorites.map(x => x.id)); if (dfav) throw new ImportError(`Favori en double dans le fichier (${dfav}).`)
+  return { lots, events, cultures, cultureEvents, recipes, recipeVersions, ingredients, stockMoves, shopping, favorites, settings: normalizeSettings(raw.settings) }
 }
 
 export interface ImportPlan {
@@ -227,12 +236,13 @@ export interface ImportPlan {
   ingredients: Ingredient[]
   stockMoves: StockMove[]
   shopping: ShoppingItem[]
+  favorites: Favorite[]
   skippedLots: number
   skippedEvents: number
 }
 
 /** Fusion sûre : on n'ajoute que ce qui manque, rien d'existant n'est écrasé ni supprimé. */
-export function planImport(incoming: BackupData, existing: { lotIds: Iterable<string>; eventIds: Iterable<string>; cultureIds?: Iterable<string>; cultureEventIds?: Iterable<string>; recipeIds?: Iterable<string>; recipeVersionIds?: Iterable<string>; ingredientIds?: Iterable<string>; stockMoveIds?: Iterable<string>; shoppingIds?: Iterable<string> }): ImportPlan {
+export function planImport(incoming: BackupData, existing: { lotIds: Iterable<string>; eventIds: Iterable<string>; cultureIds?: Iterable<string>; cultureEventIds?: Iterable<string>; recipeIds?: Iterable<string>; recipeVersionIds?: Iterable<string>; ingredientIds?: Iterable<string>; stockMoveIds?: Iterable<string>; shoppingIds?: Iterable<string>; favoriteIds?: Iterable<string> }): ImportPlan {
   const has = (ids: Iterable<string> | undefined) => { const s = new Set(ids ?? []); return (x: { id: string }) => !s.has(x.id) }
   const lots = incoming.lots.filter(has(existing.lotIds))
   const events = incoming.events.filter(has(existing.eventIds))
@@ -243,7 +253,8 @@ export function planImport(incoming: BackupData, existing: { lotIds: Iterable<st
   const ingredients = (incoming.ingredients ?? []).filter(has(existing.ingredientIds))
   const stockMoves = (incoming.stockMoves ?? []).filter(has(existing.stockMoveIds))
   const shopping = (incoming.shopping ?? []).filter(has(existing.shoppingIds))
-  return { lots, events, cultures, cultureEvents, recipes, recipeVersions, ingredients, stockMoves, shopping, skippedLots: incoming.lots.length - lots.length, skippedEvents: incoming.events.length - events.length }
+  const favorites = (incoming.favorites ?? []).filter(has(existing.favoriteIds))
+  return { lots, events, cultures, cultureEvents, recipes, recipeVersions, ingredients, stockMoves, shopping, favorites, skippedLots: incoming.lots.length - lots.length, skippedEvents: incoming.events.length - events.length }
 }
 
 const LABEL: Record<Culture, string> = { kombucha: 'Kombucha', kefir: 'Kéfir de lait', waterKefir: 'Kéfir d’eau', yogurt: 'Yaourt' }
