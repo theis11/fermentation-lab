@@ -36,10 +36,10 @@ export function Calendar({ lots, events, stocks, stockEvents, now, back, openLot
       </div>
       <div className="card">
         <h2 style={{ textTransform: 'capitalize' }}>{title}</h2>
-        <div className="cal" role="grid" aria-label={title}>
-          {WEEK.map((d, i) => <div key={i} className="cal-h" role="columnheader">{d}</div>)}
+        <div className="cal" role="group" aria-label={title}>
+          {WEEK.map((d, i) => <div key={i} className="cal-h" aria-hidden="true">{d}</div>)}
           {grid.flat().map(c => (
-            <button key={c.key} role="gridcell" aria-selected={c.key === selected} aria-label={`${c.key}${c.count ? `, ${c.count} activité${c.count > 1 ? 's' : ''}` : ''}`}
+            <button key={c.key} aria-pressed={c.key === selected} aria-label={`${new Date(c.key + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${c.count ? `, ${c.count} activité${c.count > 1 ? 's' : ''}` : ''}`}
               className={`cal-d${c.inMonth ? '' : ' out'}${c.key === selected ? ' on' : ''}${c.key === todayKey ? ' today' : ''}`} onClick={() => setSelected(c.key)}>
               <span>{c.day}</span>
               <span className="dots">{c.kinds.slice(0, 4).map(k => <i key={k} style={{ background: KIND_COLOR[k] }} />)}</span>

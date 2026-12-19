@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { CULTURES } from '../profiles.ts'
 import { newLot, parseNumber } from '../lots.ts'
 import { fromLocalInput, toLocalInput } from '../format.ts'
-import { Back } from '../ui.tsx'
+import { Back, CultureIcon } from '../ui.tsx'
 import { applySuggestion, type Suggestion } from '../suggest.ts'
 import { formatDuration } from '../status.ts'
 import type { Culture, CultureStock, Lot, LotParams } from '../types.ts'
@@ -79,7 +79,7 @@ export function NewLot({ count, suggest, stocks, onCreate, onCancel, quick }: { 
       <div className="pick" role="radiogroup" aria-label="Culture">
         {(Object.keys(CULTURES) as Culture[]).map(k => (
           <button key={k} role="radio" aria-checked={culture === k} className={culture === k ? 'on' : ''} style={{ ['--c' as string]: CULTURES[k].color }} onClick={() => setCulture(k)}>
-            {CULTURES[k].label}<small>{CULTURES[k].hint}</small>
+            <CultureIcon culture={k} /><span className="pk-t">{CULTURES[k].label}</span><small>{CULTURES[k].hint}</small>
           </button>
         ))}
       </div>

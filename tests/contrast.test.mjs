@@ -28,3 +28,15 @@ test('le document du design system reprend les mêmes valeurs que theme.css', ()
     assert.equal(light[m[1]], m[3], `clair ${m[1]}`)
   }
 })
+
+// Pictogrammes de culture (pastille surface-2) : élément graphique, WCAG 1.4.11 exige 3:1.
+for (const [name, sel] of [['sombre', ":root, :root[data-theme='dark']"], ['clair', ":root[data-theme='light']"]]) {
+  test(`thème ${name} : pictogrammes de culture lisibles (3:1) sur leur pastille`, () => {
+    const t = themeTokens(css, sel)
+    for (const k of ['kombucha', 'kefir', 'water-kefir', 'yogurt']) {
+      const r = contrast(t[k], t['surface-2'])
+      assert.ok(r >= 3, `${k} ${t[k]} sur ${t['surface-2']} : ${r.toFixed(2)}`)
+      assert.ok(contrast(t[k], t.surface) >= 3, `${k} sur surface`)
+    }
+  })
+}

@@ -4,7 +4,7 @@ import { CULTURES } from '../profiles.ts'
 import { computeStatus, formatDuration, lastValue } from '../status.ts'
 import { fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../format.ts'
 import { estimateEnd, formatEstimate } from '../estimate.ts'
-import { Back } from '../ui.tsx'
+import { Back, CultureIcon } from '../ui.tsx'
 import { LotChart } from '../Chart.tsx'
 import { FAIL_REASONS } from '../lots.ts'
 import { QuickEntry } from './QuickEntry.tsx'
@@ -101,7 +101,7 @@ export function Detail({ lot, events, now, q10, back, onAddMeasure, onQuickSave,
   return (
     <>
       <Back onClick={back} />
-      <div className="head"><div><h1 style={{ fontSize: '1.5rem' }}>{lot.name}</h1><p className="date">{c.label} · démarré le {fmtDate(lot.startedAt)}</p>{recipe && <button className="link-btn" onClick={onOpenRecipe}><BookMarked size={14} aria-hidden="true" />Recette « {recipe.name} »{recipe.n != null ? `, version ${recipe.n}` : ''}</button>}</div><span className={`pill ${st.tone}`}>{st.label}</span></div>
+      <div className="head"><div><h1 style={{ fontSize: '1.5rem' }}>{lot.name}</h1><p className="date"><CultureIcon culture={lot.culture} small />{c.label} · démarré le {fmtDate(lot.startedAt)}</p>{recipe && <button className="link-btn" onClick={onOpenRecipe}><BookMarked size={14} aria-hidden="true" />Recette « {recipe.name} »{recipe.n != null ? `, version ${recipe.n}` : ''}</button>}</div><span className={`pill ${st.tone}`}>{st.label}</span></div>
       <div className="tiles" role="group" aria-label="Dernières valeurs">
         <div className="tile"><small>pH</small><b style={st.flags.length ? { color: 'var(--danger)' } : undefined}>{ph != null ? fmtNum(ph) : '—'}</b></div>
         <div className="tile"><small>Température</small><b>{fmtNum(temp ?? lot.tempC)} °C</b></div>

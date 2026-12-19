@@ -4,7 +4,7 @@ import { CULTURES } from '../profiles.ts'
 import { changesFromPrevious, DURATION_UNIT, formFrom, PARAM_FIELDS, PARAM_LABEL, readForm, startable, versionsOf, versionStats, versionSummary, type VersionContent, type VersionForm } from '../recipes.ts'
 import { fmtDate, fmtNum } from '../format.ts'
 import { formatDuration } from '../status.ts'
-import { Back, Empty, LotCard } from '../ui.tsx'
+import { Back, CultureIcon, Empty, LotCard } from '../ui.tsx'
 import type { Culture, Lot, LotEvent, Photo, Recipe, RecipeVersion } from '../types.ts'
 
 const vLabel = (v: RecipeVersion) => `version ${v.n}`
@@ -26,7 +26,7 @@ export function RecipeCard({ recipe, version, uses, onOpen, onStart }: { recipe:
     <div className="card recipe" style={{ borderLeftColor: c.color, opacity: recipe.archived ? 0.6 : 1 }}>
       <button className="recipe-open" onClick={onOpen}>
         <span className="t">{recipe.name}</span>
-        <span className="s">{c.label} · {vLabel(version)} · {uses} lot{uses > 1 ? 's' : ''}{recipe.archived ? ' · retirée' : ''}</span>
+        <span className="s"><CultureIcon culture={recipe.culture} small />{c.label} · {vLabel(version)} · {uses} lot{uses > 1 ? 's' : ''}{recipe.archived ? ' · retirée' : ''}</span>
         <span className="meta">{versionSummary(recipe.culture, version)}</span>
       </button>
       {onStart && !recipe.archived && <StartButton recipe={recipe} version={version} onStart={onStart} />}
@@ -105,7 +105,7 @@ export function RecipeDetail({ recipe, versions, lots, events, covers, now, back
   return (
     <>
       <Back onClick={back} />
-      <div className="head"><div><h1 style={{ fontSize: '1.5rem' }}>{recipe.name}</h1><p className="date">{c.label} · {vLabel(cur)} du {fmtDate(cur.createdAt)}{recipe.archived ? ' · retirée' : ''}</p></div></div>
+      <div className="head"><div><h1 style={{ fontSize: '1.5rem' }}>{recipe.name}</h1><p className="date"><CultureIcon culture={recipe.culture} small />{c.label} · {vLabel(cur)} du {fmtDate(cur.createdAt)}{recipe.archived ? ' · retirée' : ''}</p></div></div>
       <div className="card" style={{ borderLeftColor: c.color }}>
         <h2>Version actuelle</h2>
         <ParamsList culture={recipe.culture} v={cur} />
@@ -180,7 +180,7 @@ export function RecipeEditor({ recipe, initial, culture: initialCulture, fromLot
       {!recipe && !fromLot && (
         <div className="pick" role="radiogroup" aria-label="Culture">
           {(Object.keys(CULTURES) as Culture[]).map(k => (
-            <button key={k} role="radio" aria-checked={culture === k} className={culture === k ? 'on' : ''} style={{ ['--c' as string]: CULTURES[k].color }} onClick={() => { setCulture(k); setF(formFrom(k)) }}>{CULTURES[k].label}</button>
+            <button key={k} role="radio" aria-checked={culture === k} className={culture === k ? 'on' : ''} style={{ ['--c' as string]: CULTURES[k].color }} onClick={() => { setCulture(k); setF(formFrom(k)) }}><CultureIcon culture={k} /><span className="pk-t">{CULTURES[k].label}</span></button>
           ))}
         </div>
       )}
