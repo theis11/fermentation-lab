@@ -22,6 +22,8 @@ Interface chaude et sobre, inspirée du thé, du lait et de la cuisine : fond br
 
 **Pictogrammes de culture** (phase 5, `CultureIcon` dans `src/ui.tsx`, icônes Lucide) : feuille (kombucha), bouteille de lait (kéfir de lait), goutte (kéfir d'eau), bol (yaourt). Toujours à côté du nom écrit, jamais seuls ; décoratifs pour les lecteurs d'écran. Pastille de 38 px (fond surface-2, icône à la couleur de la culture) dans les cartes de lot, de l'hôtel de cultures et de la liste des ratés ; version 15 px en ligne dans les puces de filtre, les sous-titres et les sélecteurs. Contraste 3:1 vérifié par `tests/contrast.test.mjs`.
 
+**Science (phase 5)** : la barre de rubriques passe à la ligne (Références, Actualités, Favoris, Guide pH, Calculs, Fiches). Étoile de favori 40 px, pleine quand l'élément est gardé (la forme change, pas seulement la couleur), à droite de chaque carte de référence ou d'article. Carte d'actualité : titre, revue et date, auteurs, pastille « Non vérifié », lien « Ouvrir sur PubMed ». Bouton « Rafraîchir » pleine largeur, icône qui tourne pendant l'actualisation (fixe si l'animation est réduite dans Android).
+
 Dans Figma, seul le thème sombre est en variables (le forfait gratuit limite à un mode). Le thème clair est défini ici : implémenter en variables CSS, avec `prefers-color-scheme` et un réglage manuel.
 
 ## Typographie

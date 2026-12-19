@@ -1,9 +1,11 @@
 import { DB_VERSION, upgrade } from './migrations.ts'
 import { normalizeSettings } from './settings.ts'
+import type { Favorite } from './favorites.ts'
+import type { NewsCache, NewsTheme } from './news.ts'
 import type { CultureEvent, CultureStock, Ingredient, Lot, LotEvent, Photo, Recipe, RecipeVersion, Settings, ShoppingItem, StockMove } from './types.ts'
 
 export const DB_NAME = 'fermentation-lab'
-type StoreName = 'lots' | 'events' | 'settings' | 'cultures' | 'cultureEvents' | 'photos' | 'thumbs' | 'recipes' | 'recipeVersions' | 'ingredients' | 'stockMoves' | 'shopping'
+type StoreName = 'lots' | 'events' | 'settings' | 'cultures' | 'cultureEvents' | 'photos' | 'thumbs' | 'recipes' | 'recipeVersions' | 'ingredients' | 'stockMoves' | 'shopping' | 'favorites' | 'newsCache'
 
 /**
  * Accès à la base. La fabrique IndexedDB est injectable pour les tests (fake-indexeddb sous Node).
@@ -43,10 +45,11 @@ export function createDb(factory: IDBFactory = globalThis.indexedDB, name = DB_N
   }
 
   /** Import : ajout seul (`add`), lots et événements dans une même transaction : tout ou rien. */
-  async function importData(lots: Lot[], events: LotEvent[], cultures: CultureStock[] = [], cultureEvents: CultureEvent[] = [], recipes: Recipe[] = [], recipeVersions: RecipeVersion[] = [], stock: { ingredients?: Ingredient[]; stockMoves?: StockMove[]; shopping?: ShoppingItem[] } = {}): Promise<void> {
+  async function importData(lots: Lot[], events: LotEvent[], cultures: CultureStock[] = [], cultureEvents: CultureEvent[] = [], recipes: Recipe[] = [], recipeVersions: RecipeVersion[] = [], stock: { ingredients?: Ingredient[]; stockMoves?: StockMove[]; shopping?: ShoppingItem[]; favorites?: Favorite[] } = {}): Promise<void> {
     const db = await open()
     return new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(['lots', 'events', 'cultures', 'cultureEvents', 'recipes', 'recipeVersions', 'ingredients', 'stockMoves', 'shopping'], 'readwrite')
+      const tx = db.transaction(['lots', 'events', 'cultures', 'cultureEvents', 'recipes', 'recipeVersions', 'ingredients', 'stockMoves', 'shopping', 'favorites'], 'readwrite')
+      for (const x of stock.favorites ?? []) tx.objectStore('favorites').add(x)
       for (const x of stock.ingredients ?? []) tx.objectStore('ingredients').add(x)
       for (const x of stock.stockMoves ?? []) tx.objectStore('stockMoves').add(x)
       for (const x of stock.shopping ?? []) tx.objectStore('shopping').add(x)
@@ -130,6 +133,11 @@ export function createDb(factory: IDBFactory = globalThis.indexedDB, name = DB_N
     /** Modifier ou retirer un ingrédient (la quantité, elle, ne change que par mouvements). */
     putIngredient: (i: Ingredient) => run('ingredients', 'readwrite', s => s.put(i)),
     listStockMoves: () => run<StockMove[]>('stockMoves', 'readonly', s => s.getAll()),
+    listFavorites: () => run<Favorite[]>('favorites', 'readonly', s => s.getAll()),
+    putFavorite: (f: Favorite) => run('favorites', 'readwrite', s => s.put(f)),
+    deleteFavorite: (id: string) => run('favorites', 'readwrite', s => s.delete(id)),
+    getNews: (theme: NewsTheme) => run<NewsCache | undefined>('newsCache', 'readonly', s => s.get(theme)),
+    putNews: (c: NewsCache) => run('newsCache', 'readwrite', s => s.put(c)),
     listShopping: () => run<ShoppingItem[]>('shopping', 'readonly', s => s.getAll()),
     putShopping: (x: ShoppingItem) => run('shopping', 'readwrite', s => s.put(x)),
     /** Seules les lignes libres de la liste de courses se suppriment (notes jetables, pas des données de suivi). */

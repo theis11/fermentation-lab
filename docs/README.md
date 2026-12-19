@@ -1,7 +1,7 @@
 # Fermentation Lab : dossier développeur
 
 Application Android (APK Samsung) de suivi de fermentations : kombucha, kéfir de lait, yaourt.
-Données locales, aucun serveur, aucun compte, aucune IA à l'exécution.
+Données locales, aucun serveur, aucun compte, aucune IA à l'exécution. Seule exception : le bouton « Rafraîchir » des actualités Science, qui interroge PubMed à la demande (voir `science.md`).
 
 ## Ordre de lecture
 1. `design-system.md` : couleurs, typographie, composants, liste des écrans (maquettes Figma).

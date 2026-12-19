@@ -9,8 +9,8 @@ const v1Lot = (id, extra = {}) => ({
   id, culture: 'kombucha', name: id, startedAt: 0, stage: 'f1', stageStartedAt: 0, tempC: 24, profile: PROFILES.kombucha, ...extra,
 })
 
-test('version courante de la base : 6', () => {
-  assert.equal(DB_VERSION, 6)
+test('version courante de la base : 7', () => {
+  assert.equal(DB_VERSION, 7)
 })
 
 test('migration v5 → v6 : stock et courses ajoutés, recettes et lots intacts ; mouvements en ajout seul', async () => {
