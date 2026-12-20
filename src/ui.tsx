@@ -1,24 +1,34 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BellOff, BellRing, ChevronLeft, Droplet, ExternalLink, Info, Leaf, Milk, Soup, type LucideIcon } from 'lucide-react'
+import { BellOff, BellRing, ChevronLeft, ExternalLink, Info } from 'lucide-react'
 import { CULTURES } from './profiles.ts'
 import { computeStatus, formatDuration, lastValue } from './status.ts'
 import { fmtNum } from './format.ts'
 import type { PermState } from './notify.ts'
 import type { Culture, Lot, LotEvent, Photo, StockType } from './types.ts'
 import { DISCLAIMER } from './science.ts'
+import { CULTURE_PIXEL, gridRects, gridSize } from './pixelart.ts'
 
 /**
  * Un pictogramme par culture, en plus de la couleur : la couleur seule ne se distingue pas pour tout le monde.
  * Feuille de thé (kombucha), lait (kéfir de lait), goutte (kéfir d'eau), bol (yaourt).
  */
-export const CULTURE_ICON: Record<Culture, LucideIcon> = { kombucha: Leaf, kefir: Milk, waterKefir: Droplet, yogurt: Soup }
-export const STOCK_ICON: Record<StockType, LucideIcon> = { scoby: Leaf, 'grains-kefir': Milk, 'grains-kefir-eau': Droplet, 'starter-yaourt': Soup }
+const STOCK_CULTURE: Record<StockType, Culture> = { scoby: 'kombucha', 'grains-kefir': 'kefir', 'grains-kefir-eau': 'waterKefir', 'starter-yaourt': 'yogurt' }
 
-/** Pastille de couleur de la culture avec son pictogramme (décoratif : le nom de la culture est toujours écrit à côté). */
-export function CultureIcon({ culture, stock, size = 20, small }: { culture?: Culture; stock?: StockType; size?: number; small?: boolean }) {
-  const Icon = stock ? STOCK_ICON[stock] : CULTURE_ICON[culture ?? 'kombucha']
-  const color = stock ? STOCK_COLOR[stock] : CULTURES[culture ?? 'kombucha'].color
-  return <span className={small ? 'cult-ic sm' : 'cult-ic'} style={{ ['--c' as string]: color }} aria-hidden="true"><Icon size={small ? 15 : size} strokeWidth={2} /></span>
+/** Dessin pixel art : une grille de caractères rendue en rectangles SVG nets (décoratif). */
+export function PixelArt({ rows, size, keys, className }: { rows: readonly string[]; size: number; keys?: string; className?: string }) {
+  const n = gridSize(rows) ?? rows.length
+  return (
+    <svg className={`px ${className ?? ''}`} width={size} height={size} viewBox={`0 0 ${n} ${n}`} aria-hidden="true" focusable="false" shapeRendering="crispEdges">
+      {gridRects(rows, keys).map((r, i) => <rect key={i} className={`px-${r.k === '#' ? 'c' : r.k === '+' ? 't' : r.k === 'o' ? 'o' : r.k}`} x={r.x} y={r.y} width={r.w} height={r.h} />)}
+    </svg>
+  )
+}
+
+/** Pastille de couleur de la culture avec son pictogramme pixel art (décoratif : le nom de la culture est toujours écrit à côté). */
+export function CultureIcon({ culture, stock, size = 24, small }: { culture?: Culture; stock?: StockType; size?: number; small?: boolean }) {
+  const c: Culture = stock ? STOCK_CULTURE[stock] : culture ?? 'kombucha'
+  const color = stock ? STOCK_COLOR[stock] : CULTURES[c].color
+  return <span className={small ? 'cult-ic sm' : 'cult-ic'} style={{ ['--c' as string]: color }} aria-hidden="true"><PixelArt rows={CULTURE_PIXEL[c]} size={small ? 16 : size} /></span>
 }
 const STOCK_COLOR: Record<StockType, string> = { scoby: 'var(--kombucha)', 'grains-kefir': 'var(--kefir)', 'grains-kefir-eau': 'var(--water-kefir)', 'starter-yaourt': 'var(--yogurt)' }
 

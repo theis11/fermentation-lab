@@ -15,8 +15,13 @@ Format : une section par version, la plus récente en haut. Le numéro suit `pac
 - **Science › Actualités** : bouton « Rafraîchir » qui cherche les titres les plus récents sur PubMed, par thème (kombucha, kéfir, yaourt, aliments fermentés). Sur demande seulement ; titres non relus, marqués « Non vérifié » ; dernière liste lisible hors ligne.
 - **Science › Favoris** : étoile sur les références et sur les articles d’actualité, rubrique « Favoris » pour les retrouver. Inclus dans la sauvegarde JSON.
 
+- **Interface pixel art « rétro doux »** : angles droits, contours de 2 px, ombres dures, espacements sur une grille de 4 px, palette de 16 couleurs au plus (celle de l’application, rien d’ajouté). Polices Pixelify Sans (texte) et Press Start 2P (titre d’écran) embarquées, licence OFL, sans dépendance ni réseau.
+- **Logo et icône** en pixel art (bocal de kombucha) : icône classique, ronde, adaptative et monochrome à toutes les densités, écran de lancement Android, favicon. Régénérables avec `scripts/make-icons.py`.
+- **Écran d’accueil animé** (1,3 s, fermé d’un appui) et **transitions** légères (160 ms) entre les écrans, désactivés quand le système demande de réduire les animations.
+
 ### Amélioré
-- **Pictogrammes de culture** : feuille (kombucha), bouteille de lait (kéfir de lait), goutte (kéfir d’eau), bol (yaourt) sur les cartes de lot (Aujourd’hui, Lots, ratés), les filtres, le choix de la culture (grille 2 × 2), les recettes, le détail d’un lot et l’hôtel de cultures.
+- **Pictogrammes de culture** redessinés en pixel art (feuille, bouteille, goutte, bol), toujours à côté du nom.
+- **Pictogrammes de culture** (première version, icônes Lucide) : feuille (kombucha), bouteille de lait (kéfir de lait), goutte (kéfir d’eau), bol (yaourt) sur les cartes de lot (Aujourd’hui, Lots, ratés), les filtres, le choix de la culture (grille 2 × 2), les recettes, le détail d’un lot et l’hôtel de cultures.
 - **Lots** : les quatre raccourcis (Recettes, Calendrier, Lots ratés, Comparer) ont maintenant un nom visible au lieu d’icônes seules.
 - **Aujourd’hui** : le titre « À faire maintenant » ne s’affiche que s’il y a vraiment un lot à contrôler (sinon « En cours ») ; l’état d’un lot passe sous son nom quand la place manque.
 - **Accessibilité** : calendrier sans rôle de grille incorrect, dates lues en français (« lundi 30 novembre »), jours hors mois lisibles ; sélection des lots à comparer annoncée correctement ; boutons secondaires de Réglages visibles ; plus de débordement à 200 % de police dans le calendrier et la sauvegarde automatique.
