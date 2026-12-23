@@ -38,6 +38,8 @@ Phase 5 : **Pixelify Sans** (400 et 700) pour tout le texte, **Press Start 2P** 
 
 **Animations (phase 5)** : écran d'accueil 1,3 s (bocal qui saute par paliers, `steps()`), fermé d'un appui ; transition d'écran de 160 ms (fondu et glissement de 8 px par paliers). Sous « réduire les animations » (`prefers-reduced-motion`), il n'y a ni écran d'accueil animé, ni transition, ni rotation (le logo natif d'Android reste affiché une fraction de seconde, c'est le système qui le gère).
 
+**Sons (phase 5)** : tous synthétisés par l'application (oscillateurs Web Audio, `src/sound.ts` et `src/audio.ts`) : aucun fichier audio, aucune licence, aucun accès réseau. Un écouteur unique choisit le son d'après l'élément touché : onglet et retour (deux notes), choix et cases (tic), bouton ordinaire (clic), bouton rouge (grave), bouton « + » (arpège). Des bulles (« bloup » : sinus dont la hauteur monte) accompagnent l'enregistrement d'un lot, d'une mesure ou d'une étape, et l'écran d'accueil ; un son grave signale un échec. Réglages › Sons : sons de l'interface, volume (0 à 100 %), bulles de fermentation en fond (désactivées par défaut, seulement pendant que l'application est visible). Niveau de crête plafonné (jamais de saturation, mesuré hors ligne), volume qui suit le volume multimédia d'Android. Aucun son n'est nécessaire pour comprendre l'interface : chaque action garde son texte et son retour visuel.
+
 **Logo et icône** : bocal de kombucha 16 × 16 (grille `JAR_LOGO`), généré par `scripts/make-icons.py` à toutes les densités (mipmap, calque adaptatif 108 dp, calque monochrome Android 13, écran de lancement 288 dp, favicon, `docs/logo-512.png`). Couleurs de la palette sombre.
 
 ## Composants à construire

@@ -2,7 +2,7 @@
 
 Format : une section par version, la plus récente en haut. Le numéro suit `package.json` (majeur.mineur.correctif) ; Android exige qu'il augmente à chaque mise à jour.
 
-## Non publié
+## 1.1.0 (2026-12-23)
 
 ### Ajouté
 - **Recettes avec versions** : quantités, température, durée cible et déroulé ; chaque modification crée une version, chaque lot retient la sienne ; historique avec différences et bilan par version ; démarrage d’un lot en un geste (fiche de la recette, liste des recettes ou en tête de « Nouveau lot ») ; « Enregistrer comme recette » depuis un lot. Recettes incluses dans les sauvegardes.
@@ -18,6 +18,8 @@ Format : une section par version, la plus récente en haut. Le numéro suit `pac
 - **Interface pixel art « rétro doux »** : angles droits, contours de 2 px, ombres dures, espacements sur une grille de 4 px, palette de 16 couleurs au plus (celle de l’application, rien d’ajouté). Polices Pixelify Sans (texte) et Press Start 2P (titre d’écran) embarquées, licence OFL, sans dépendance ni réseau.
 - **Logo et icône** en pixel art (bocal de kombucha) : icône classique, ronde, adaptative et monochrome à toutes les densités, écran de lancement Android, favicon. Régénérables avec `scripts/make-icons.py`.
 - **Écran d’accueil animé** (1,3 s, fermé d’un appui) et **transitions** légères (160 ms) entre les écrans, désactivés quand le système demande de réduire les animations.
+
+- **Sons** : petits sons quand on touche les boutons, onglets et choix, bulles quand un lot, une mesure ou une étape est enregistré et à l’ouverture, son grave en cas d’échec. Option « Bulles de fermentation en fond » (désactivée par défaut). Réglages › Sons : activer, volume. Sons générés par l’application, sans fichier audio.
 
 ### Amélioré
 - **Pictogrammes de culture** redessinés en pixel art (feuille, bouteille, goutte, bol), toujours à côté du nom.

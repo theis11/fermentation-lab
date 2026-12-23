@@ -1,3 +1,5 @@
+import type { SoundSettings } from './sound.ts'
+
 export type Culture = 'kombucha' | 'kefir' | 'waterKefir' | 'yogurt'
 export type Stage = 'f1' | 'f2' | 'fridge' | 'done'
 
@@ -87,6 +89,8 @@ export interface Settings {
   reminderAdvanceH: number
   /** Facteur Q10 de l'estimation de fin. */
   q10: number
+  /** Sons de l'interface et bulles de fond. */
+  sound: SoundSettings
 }
 
 /** Hôtel de cultures : SCOBY, grains de kéfir, ferment à yaourt. */

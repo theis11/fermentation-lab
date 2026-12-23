@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRightLeft, Bell, Download, FileSpreadsheet, RotateCcw, Save, Upload } from 'lucide-react'
+import { ArrowRightLeft, Bell, Download, FileSpreadsheet, RotateCcw, Save, Upload, Volume2 } from 'lucide-react'
+import { sounds } from '../audio.ts'
 import { fmtDate } from '../format.ts'
 import { ADVANCE_CHOICES, Q10_CHOICES } from '../settings.ts'
 import { exactAlarmState, openExactAlarmSetting, requestPermission, scheduleTest, type PermState } from '../notify.ts'
@@ -104,6 +105,17 @@ export function Settings({ settings, perm, onPerm, onChange, backup, auto, autoA
         <div className="seg" role="radiogroup" aria-label="Thème">
           {THEMES.map(([k, l]) => <button key={k} role="radio" aria-checked={settings.theme === k} className={settings.theme === k ? 'on' : ''} onClick={() => onChange({ ...settings, theme: k })}>{l}</button>)}
         </div>
+      </div>
+      <div className="card">
+        <h2>Sons</h2>
+        <p>Petits sons quand tu touches un bouton, et des bulles quand un lot ou une mesure est enregistré. Ils suivent le volume « multimédia » du téléphone.</p>
+        <label className="check-row" style={{ marginBottom: 12 }}><input type="checkbox" checked={settings.sound.enabled} onChange={e => onChange({ ...settings, sound: { ...settings.sound, enabled: e.target.checked } })} />Sons de l’interface</label>
+        <label className="field">Volume : {Math.round(settings.sound.volume * 100)} %
+          <input type="range" min={0} max={1} step={0.05} value={settings.sound.volume} aria-valuetext={`${Math.round(settings.sound.volume * 100)} %`}
+            onChange={e => onChange({ ...settings, sound: { ...settings.sound, volume: Number(e.target.value) } })} />
+        </label>
+        <label className="check-row" style={{ marginBottom: 12 }}><input type="checkbox" checked={settings.sound.ambience} onChange={e => onChange({ ...settings, sound: { ...settings.sound, ambience: e.target.checked } })} />Bulles de fermentation en fond (tant que l’application est ouverte)</label>
+        <div className="btns"><button className="ghost" disabled={!settings.sound.enabled} onClick={() => sounds.play('success')}><Volume2 size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />Écouter un exemple</button></div>
       </div>
       <div className="card">
         <h2>Sauvegarde</h2>

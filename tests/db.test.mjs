@@ -75,7 +75,7 @@ test('migration v2 → v3 : hôtel de cultures ajouté, lots et réglages intact
   const lot = migrateLotV1toV2(v1Lot('a', { volumeL: 2 }))
   await v2.putLot(lot)
   await v2.addEvent({ id: 'e1', lotId: 'a', at: 10, type: 'mesure', ph: 3.4 })
-  await v2.putSettings({ theme: 'dark', reminderAdvanceH: 3, q10: 2.5 })
+  await v2.putSettings({ theme: 'dark', reminderAdvanceH: 3, q10: 2.5, sound: { enabled: true, volume: 0.6, ambience: false } })
   await v2.close()
   const v3 = createDb(factory, 'fl', 3)
   assert.deepEqual(await v3.listLots(), [lot])
@@ -118,7 +118,7 @@ test('migration v1 → v2 : données conservées et complétées', async () => {
   assert.deepEqual(lots[0].profile, PROFILES.kombucha)
   assert.deepEqual(await v2.listEvents(), [{ id: 'e1', lotId: 'a', at: 10, type: 'mesure', ph: 3.4 }])
   // Le magasin des réglages existe et renvoie les valeurs par défaut.
-  assert.deepEqual(await v2.getSettings(), { theme: 'system', reminderAdvanceH: 2, q10: 2.5 })
+  assert.deepEqual(await v2.getSettings(), { theme: 'system', reminderAdvanceH: 2, q10: 2.5, sound: { enabled: true, volume: 0.6, ambience: false } })
   await v2.close()
 })
 
@@ -152,10 +152,10 @@ test('journal en ajout seul : un identifiant existant est refusé', async () => 
 
 test('réglages : enregistrés en base, bornés à la lecture', async () => {
   const d = createDb(new IDBFactory(), 'fl')
-  await d.putSettings({ theme: 'light', reminderAdvanceH: 6, q10: 3 })
-  assert.deepEqual(await d.getSettings(), { theme: 'light', reminderAdvanceH: 6, q10: 3 })
+  await d.putSettings({ theme: 'light', reminderAdvanceH: 6, q10: 3, sound: { enabled: true, volume: 0.6, ambience: false } })
+  assert.deepEqual(await d.getSettings(), { theme: 'light', reminderAdvanceH: 6, q10: 3, sound: { enabled: true, volume: 0.6, ambience: false } })
   await d.putSettings({ theme: 'rose', reminderAdvanceH: -3 })
-  assert.deepEqual(await d.getSettings(), { theme: 'system', reminderAdvanceH: 0, q10: 2.5 })
+  assert.deepEqual(await d.getSettings(), { theme: 'system', reminderAdvanceH: 0, q10: 2.5, sound: { enabled: true, volume: 0.6, ambience: false } })
   await d.close()
 })
 
