@@ -2,7 +2,7 @@
 
 Format : une section par version, la plus récente en haut. Le numéro suit `package.json` (majeur.mineur.correctif) ; Android exige qu'il augmente à chaque mise à jour.
 
-## Non publié
+## 1.1.0 (2026-12-23)
 
 ### Ajouté
 - **Recettes avec versions** : quantités, température, durée cible et déroulé ; chaque modification crée une version, chaque lot retient la sienne ; historique avec différences et bilan par version ; démarrage d’un lot en un geste (fiche de la recette, liste des recettes ou en tête de « Nouveau lot ») ; « Enregistrer comme recette » depuis un lot. Recettes incluses dans les sauvegardes.
