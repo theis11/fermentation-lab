@@ -17,7 +17,7 @@ const events = [
   { id: 'e3', lotId: 'f', at: D + 3600_000, type: 'mesure', ph: 4.4 },
   { id: 'e4', lotId: 'f', at: 2 * D, type: 'echec', text: 'Lot raté' },
 ]
-const settings = { theme: 'light', reminderAdvanceH: 6, q10: 3 }
+const settings = { theme: 'light', reminderAdvanceH: 6, q10: 3, sound: { enabled: true, volume: 0.6, ambience: false } }
 const cultures = [{ id: 'c1', type: 'scoby', name: 'Mère', createdAt: 0, feedEveryDays: 30, origin: 'don' }]
 const cultureEvents = [{ id: 'ce1', cultureId: 'c1', at: 0, type: 'creation', weightG: 200 }, { id: 'ce2', cultureId: 'c1', at: 5 * D, type: 'nourrissage' }]
 const json = () => JSON.stringify(buildBackup({ lots, events, cultures, cultureEvents, settings }, Date.UTC(2026, 11, 18)))
@@ -92,7 +92,7 @@ test('validation : messages clairs', () => {
 
 test('validation : réglages absents ou abîmés → valeurs par défaut', () => {
   const ok = JSON.parse(json())
-  assert.deepEqual(parseBackup(JSON.stringify({ ...ok, settings: undefined })).settings, { theme: 'system', reminderAdvanceH: 2, q10: 2.5 })
+  assert.deepEqual(parseBackup(JSON.stringify({ ...ok, settings: undefined })).settings, { theme: 'system', reminderAdvanceH: 2, q10: 2.5, sound: { enabled: true, volume: 0.6, ambience: false } })
 })
 
 test('CSV des mesures : en-tête, virgule décimale, échappement, mesures seulement', () => {

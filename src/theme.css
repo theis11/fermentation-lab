@@ -378,3 +378,5 @@ button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 2px 2
 .field input, .field select, .field textarea { min-width: 0; max-width: 100%; }
 input[type='datetime-local'], input[type='date'] { min-width: 0; font-size: .9rem; }
 .check-row { overflow-wrap: anywhere; min-width: 0; }
+.field input[type='range'] { padding: 0; border: 0; accent-color: var(--kombucha); background: none; }
+.card > p + .check-row { margin-top: 12px; }

@@ -141,8 +141,8 @@ test('mesure kombucha : SCOBY et pellicule ; ignorés pour le kéfir', () => {
 })
 
 test('réglages : valeurs par défaut et thème appliqué', () => {
-  assert.deepEqual(normalizeSettings(undefined), { theme: 'system', reminderAdvanceH: 2, q10: 2.5 })
-  assert.deepEqual(normalizeSettings({ theme: 'dark', reminderAdvanceH: 99, q10: 9 }), { theme: 'dark', reminderAdvanceH: 48, q10: 4 })
+  assert.deepEqual(normalizeSettings(undefined), { theme: 'system', reminderAdvanceH: 2, q10: 2.5, sound: { enabled: true, volume: 0.6, ambience: false } })
+  assert.deepEqual(normalizeSettings({ theme: 'dark', reminderAdvanceH: 99, q10: 9, sound: { enabled: true, volume: 0.6, ambience: false } }), { theme: 'dark', reminderAdvanceH: 48, q10: 4, sound: { enabled: true, volume: 0.6, ambience: false } })
   assert.equal(resolveTheme('system', true), 'light')
   assert.equal(resolveTheme('system', false), 'dark')
   assert.equal(resolveTheme('light', false), 'light')
@@ -179,4 +179,11 @@ test('archive des ratés : récents d’abord, décompte par raison, filtre', as
   assert.deepEqual(all.lots.map(l => l.id), ['b', 'c', 'a', 'e'])
   assert.deepEqual(all.byReason, [{ reason: 'Moisissure', count: 2 }, { reason: 'Non précisée', count: 1 }, { reason: 'Odeur anormale', count: 1 }])
   assert.deepEqual(failedArchive(lots, 'kombucha').lots.map(l => l.id), ['c', 'a'])
+})
+
+test('réglages de son : défauts, volume borné, valeurs abîmées ignorées', () => {
+  assert.deepEqual(normalizeSettings({}).sound, { enabled: true, volume: 0.6, ambience: false })
+  assert.deepEqual(normalizeSettings({ sound: { enabled: false, volume: 7, ambience: true } }).sound, { enabled: false, volume: 1, ambience: true })
+  assert.deepEqual(normalizeSettings({ sound: { enabled: 'oui', volume: 'fort', ambience: 1 } }).sound, { enabled: true, volume: 0.6, ambience: false })
+  assert.equal(normalizeSettings({ sound: { volume: -3 } }).sound.volume, 0)
 })

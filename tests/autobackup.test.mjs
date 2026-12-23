@@ -14,7 +14,7 @@ const data = (n = 1) => ({
   events: [{ id: 'e0', lotId: 'l0', at: H, type: 'mesure', ph: 3.6, tempC: 24 }],
   cultures: [{ id: 'c1', type: 'scoby', name: 'Mère', createdAt: 0 }],
   cultureEvents: [{ id: 'ce1', cultureId: 'c1', at: 0, type: 'creation' }],
-  settings: { theme: 'dark', reminderAdvanceH: 2, q10: 2.5 },
+  settings: { theme: 'dark', reminderAdvanceH: 2, q10: 2.5, sound: { enabled: true, volume: 0.6, ambience: false } },
 })
 const t0 = new Date(2026, 11, 18, 9, 0).getTime()
 

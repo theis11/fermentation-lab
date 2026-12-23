@@ -14,7 +14,7 @@ Stockage IndexedDB, base `fermentation-lab`, versionnée (migrations dans `src/m
 - **Événement** : id, lotId, date, type (demarrage, mesure, note, photo, etape, nourrissage, recolte, echec), données. Phase 5 (kombucha continu) : `volumeL` (L prélevés pour `recolte`, L de thé sucré ajoutés pour `nourrissage`), `sugarG` et `teaG` (facultatifs, `nourrissage`). Champs facultatifs, validés à l'import (nombres positifs).
 - **Mesure** (données d'un événement) : pH, température, note de pellicule et poids du SCOBY (kombucha).
 - **Rappel** : id déterministe `lotId:etape:decalage`, date, état (programmé, envoyé, reporté, fait).
-- **Réglages** : thème, seuil de pH par culture, avance des rappels, heures calmes.
+- **Réglages** : thème, seuil de pH par culture, avance des rappels, heures calmes. Sons (phase 5) : `sound` = `{ enabled, volume (0 à 1, par pas de 0,05), ambience }`, valeurs par défaut `true`, `0,6`, `false` ; absent d'une ancienne base ou d'une sauvegarde, il prend ces valeurs (pas de changement de version de la base ni du format de sauvegarde).
 - **Référence scientifique** : id, titre, auteurs, année, revue, lien, thème, résumé, limites, vérifiée le. Implémentation : `src/data/science.json` (figé dans l'application, pas en base), avec en plus `label` (libellé du cadrage), `identifier` (PMID, PMC, DOI ou NBK, tiré du lien), `level` (consensus, essais, revue, observationnel, animal) et `levelLabel` (niveau écrit dans le cadrage). Un champ absent du cadrage reste vide (`""` ou `null`) : rien n'est complété de mémoire.
 
 ## Statuts d'un lot (machine à états)

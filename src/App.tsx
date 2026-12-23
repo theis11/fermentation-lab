@@ -11,6 +11,7 @@ import { autoLocation } from './autostore.ts'
 import { isShareCancel, shareBinaryFile, shareText, shareTextFile } from './files.ts'
 import { Empty, PermissionBanner } from './ui.tsx'
 import { Splash } from './Splash.tsx'
+import { installInterfaceSounds, sounds } from './audio.ts'
 import { Today } from './screens/Today.tsx'
 import { Lots } from './screens/Lots.tsx'
 import { NewLot } from './screens/NewLot.tsx'
@@ -90,8 +91,10 @@ export function App() {
 
   /** Écriture protégée : un échec est signalé, l'état affiché est relu depuis la base. */
   const guard = useCallback(async (label: string, fn: () => Promise<unknown>) => {
-    try { await fn() } catch (err) { setToast(`${label} : ${errText(err)}`) }
+    let ok = true
+    try { await fn() } catch (err) { ok = false; setToast(`${label} : ${errText(err)}`); sounds.play('error') }
     await reload()
+    return ok
   }, [reload])
 
   // Lancement : lecture, actions de notification, reprogrammation complète (filet de sécurité après redémarrage).
@@ -141,6 +144,10 @@ export function App() {
     return () => mq.removeEventListener('change', apply)
   }, [settings.theme])
 
+  // Sons : un écouteur pour tous les appuis de l'interface, réglages appliqués dès leur lecture.
+  useEffect(() => installInterfaceSounds(), [])
+  useEffect(() => { sounds.setSettings(settings.sound) }, [settings.sound])
+
   const byLot = useMemo(() => {
     const m = new Map<string, LotEvent[]>()
     for (const e of events) m.set(e.lotId, [...(m.get(e.lotId) ?? []), e])
@@ -162,7 +169,7 @@ export function App() {
       if (p === 'prompt') { p = await requestPermission(); setPerm(p) }
       await syncLotReminders(lot, advance())
     })
-    if (ok) setView({ name: 'detail', id: lot.id, from: 'today' })
+    if (ok) { sounds.play('success'); setView({ name: 'detail', id: lot.id, from: 'today' }) }
   }
 
   /** Démarrage en un geste : dernière version de la recette, maintenant. */
@@ -200,11 +207,12 @@ export function App() {
   }
 
   async function update(next: Lot, text: string, type: LotEvent['type'] = 'etape') {
-    await guard('Modification impossible', async () => {
+    const ok = await guard('Modification impossible', async () => {
       await db().putLot(next)
       await db().addEvent({ id: uid(), lotId: next.id, at: Date.now(), type, text })
       await syncLotReminders(next, advance())
     })
+    if (ok) sounds.play('bubble')
   }
 
   async function saveSettings(s: S) {
@@ -483,7 +491,7 @@ export function App() {
         onSave={async e => {
           let ok = false
           await guard('Mesure non enregistrée', async () => { await db().addEvent({ ...e, id: uid() }); ok = true })
-          if (ok) go({ name: 'detail', id: current.id, from: view.from })
+          if (ok) { sounds.play('success'); go({ name: 'detail', id: current.id, from: view.from }) }
         }} />
     )
   } else if (view.name === 'recipes') content = <Recipes recipes={recipes} versions={recipeVersions} lots={lots} back={() => go({ name: view.from })} open={id => go({ name: 'recipe', recipeId: id, from: view.from })} onNew={() => go({ name: 'recipeEdit', from: view.from })} onStart={startRecipe}
@@ -539,7 +547,7 @@ export function App() {
   const showBanner = !loading && !loadError && view.name !== 'settings' && (view.name === 'today' || view.name === 'lots' || view.name === 'detail')
   return (
     <div className="app">
-      <Splash />
+      <Splash ready={!loading} />
       <main>
         {showBanner && <PermissionBanner perm={perm} onAsk={async () => setPerm(await requestPermission())} />}
         <div className="view" key={loading ? 'loading' : viewKey}>{content}</div>

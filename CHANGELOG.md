@@ -19,6 +19,8 @@ Format : une section par version, la plus récente en haut. Le numéro suit `pac
 - **Logo et icône** en pixel art (bocal de kombucha) : icône classique, ronde, adaptative et monochrome à toutes les densités, écran de lancement Android, favicon. Régénérables avec `scripts/make-icons.py`.
 - **Écran d’accueil animé** (1,3 s, fermé d’un appui) et **transitions** légères (160 ms) entre les écrans, désactivés quand le système demande de réduire les animations.
 
+- **Sons** : petits sons quand on touche les boutons, onglets et choix, bulles quand un lot, une mesure ou une étape est enregistré et à l’ouverture, son grave en cas d’échec. Option « Bulles de fermentation en fond » (désactivée par défaut). Réglages › Sons : activer, volume. Sons générés par l’application, sans fichier audio.
+
 ### Amélioré
 - **Pictogrammes de culture** redessinés en pixel art (feuille, bouteille, goutte, bol), toujours à côté du nom.
 - **Pictogrammes de culture** (première version, icônes Lucide) : feuille (kombucha), bouteille de lait (kéfir de lait), goutte (kéfir d’eau), bol (yaourt) sur les cartes de lot (Aujourd’hui, Lots, ratés), les filtres, le choix de la culture (grille 2 × 2), les recettes, le détail d’un lot et l’hôtel de cultures.
